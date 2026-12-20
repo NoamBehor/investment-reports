@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דוחות רבעון השקעות</title>
+<meta name="description" content="מעקב מקומי אחרי דוחות רבעוניים של בתי השקעה">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f7f9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="דוחות השקעות">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  @font-face{font-family:'Heebo';src:url('Heebo-400.ttf') format('truetype');font-weight:400;font-style:normal}
+  @font-face{font-family:'Heebo';src:url('Heebo-600.ttf') format('truetype');font-weight:600;font-style:normal}
+  @font-face{font-family:'Heebo';src:url('Heebo-700.ttf') format('truetype');font-weight:700;font-style:normal}
+  @font-face{font-family:'Heebo';src:url('Heebo-800.ttf') format('truetype');font-weight:800;font-style:normal}
+  :root{
+    --bg:#f4f7f9; --card:#ffffff; --ink:#14232c; --muted:#64737f;
+    --navy:#0b3b4f; --accent:#0e7c86; --orange:#e8871e;
+    --green:#1a7f37; --red:#c0392b; --line:#e2e8ee; --chip:#eef3f6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:'Heebo',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:16px;line-height:1.45}
+  button,input,select,textarea{font-family:inherit}
+  .num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+  .appbar{max-width:720px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left))}
+  .appbar h1{font-size:24px;margin:0;font-weight:800;color:var(--navy);letter-spacing:-.2px}
+  .periodbar{display:flex;gap:7px;align-items:center;margin-top:12px;flex-wrap:nowrap}
+  .periodbar select{width:auto;flex:0 1 auto;font-size:14.5px;font-weight:600;padding:8px 30px 8px 12px;
+    border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b3b4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 10px center}
+  .periodbar .navbtn{flex:0 0 auto;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:0;cursor:pointer}
+  .periodbar .navbtn svg{width:18px;height:18px}
+  main{padding:12px calc(14px + env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));max-width:720px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(11,59,79,.05)}
+  .card h2{font-size:17px;margin:0 0 10px;font-weight:700;color:var(--navy)}
+  .rowline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 2px;color:var(--navy)}
+  .totallabel{text-align:center;color:var(--muted);font-size:14px}
+  .conclusion{font-size:15.5px;padding:10px 12px;background:var(--chip);
+    border-radius:12px;margin-bottom:8px}
+  .conclusion b{font-size:16px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .donutwrap{display:flex;flex-direction:column;align-items:center}
+  .donutcenter{text-align:center;margin-top:-128px;height:128px;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donutcenter .big{font-size:21px;font-weight:800;color:var(--navy)}
+  .donutcenter .small{color:var(--muted);font-size:13.5px}
+  .place{padding:12px 2px;border-bottom:1px solid var(--line)}
+  .place:last-child{border-bottom:none}
+  .place .name{font-weight:700;font-size:16px}
+  .place .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .place .amount{font-weight:700;font-size:17px;text-align:left}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-left:7px;vertical-align:-1px}
+  .smallbtn{background:var(--chip);color:var(--navy);border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px}
+  .smallbtn svg{width:15px;height:15px}
+  .primary{background:var(--navy);color:#fff;border:none;border-radius:999px;
+    padding:13px 18px;font-size:16px;font-weight:700;width:100%;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .primary svg{width:19px;height:19px}
+  .ghost{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;
+    padding:12px 16px;font-size:15px;font-weight:600;width:100%;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .ghost svg{width:18px;height:18px;color:var(--navy)}
+  .danger{background:#fff;color:var(--red);border:1px solid #f0c9c4;border-radius:999px;
+    padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
+  .notice{background:#fff7e8;border:1px solid #f3ddba;border-radius:12px;
+    padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .empty{text-align:center;color:var(--muted);padding:26px 16px}
+  .empty .big{font-size:19px;color:var(--navy);font-weight:800;margin-bottom:6px}
+  .empty .upicon{width:52px;height:52px;border-radius:999px;background:var(--chip);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:var(--accent)}
+  .empty .upicon svg{width:26px;height:26px}
+  .steps{text-align:right;margin:14px auto 4px;max-width:340px;color:var(--ink);font-size:15.5px}
+  .steps div{padding:5px 0}
+  .steps b{color:var(--accent)}
+  nav.bottom{position:fixed;bottom:0;right:0;left:0;background:#fff;
+    border-top:1px solid var(--line);display:flex;align-items:flex-end;z-index:30;
+    padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(11,59,79,.06)}
+  nav.bottom button{flex:1;background:none;border:none;padding:8px 2px 8px;
+    font-size:12px;color:var(--muted);font-weight:600;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav.bottom button svg{width:22px;height:22px}
+  nav.bottom button.active{color:var(--navy)}
+  nav.bottom button.action{color:var(--navy)}
+  nav.bottom button.action .fab{width:52px;height:52px;border-radius:999px;background:var(--navy);
+    color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-22px;
+    box-shadow:0 4px 14px rgba(11,59,79,.35);border:3px solid #fff}
+  nav.bottom button.action .fab svg{width:26px;height:26px}
+  .toggle{display:flex;background:var(--chip);border-radius:999px;padding:3px;margin-bottom:12px}
+  .toggle button{flex:1;border:none;background:none;padding:8px;border-radius:999px;
+    font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer}
+  .toggle button.active{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .cmprow{padding:11px 2px;border-bottom:1px solid var(--line)}
+  .cmprow:last-child{border-bottom:none}
+  details.help{margin-top:10px;color:var(--muted);font-size:14.5px}
+  details.help summary{color:var(--navy);font-weight:700;cursor:pointer;padding:6px 0}
+  .chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:18px;overflow-x:auto}
+  .barwrap{flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bar{width:30px;border-radius:6px 6px 0 0;background:var(--accent);position:relative;overflow:hidden}
+  .bar .newpart{position:absolute;top:0;right:0;left:0;background:var(--orange)}
+  .barlabel{font-size:12px;color:var(--muted);margin-top:5px;white-space:nowrap}
+  .barval{font-size:12px;font-weight:700;margin-bottom:4px;white-space:nowrap}
+  .yearhead{font-size:17px;font-weight:800;margin:16px 0 8px;color:var(--navy)}
+  .histrow{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px}
+  .histrow .note{white-space:pre-wrap;color:var(--muted);font-size:14px;margin-top:5px}
+  .iconbtns{display:flex;gap:10px;margin-top:10px}
+  .iconbtns button{flex:1;min-height:48px;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .iconbtns button svg{width:17px;height:17px}
+  .editbtn{background:var(--chip);border:1px solid var(--line);color:var(--navy)}
+  .delbtn{background:#fff;border:1px solid #f0c9c4;color:var(--red)}
+  .filterrow{display:flex;gap:8px;margin-bottom:6px}
+  .filterrow select{flex:1;width:auto;font-size:15px;padding:10px;border-radius:11px;
+    border:1px solid var(--line);background:#fff}
+  .hint{color:var(--muted);font-size:13.5px;margin:2px 0 12px}
+  .modalback{position:fixed;inset:0;background:rgba(10,25,35,.5);z-index:50;
+    display:none;align-items:flex-end;justify-content:center}
+  .modalback.open{display:flex}
+  .modal{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;
+    border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .modal h2{margin:0 0 12px;font-size:18px;color:var(--navy)}
+  label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 5px}
+  .modal input,.modal select,.modal textarea{width:100%;font-size:16px;padding:11px 12px;
+    border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
+  .modal textarea{min-height:64px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .formhint{color:var(--muted);font-size:13.5px;margin-top:10px}
+  .btnrow{display:flex;gap:10px;margin-top:18px}
+  .btnrow .primary{flex:2}.btnrow .ghost{flex:1}
+  .toast{position:fixed;bottom:104px;right:50%;transform:translateX(50%);
+    background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;
+    font-size:14.5px;z-index:80;display:none;max-width:90vw;text-align:center}
+  .stack>*+*{margin-top:10px}
+  table.annual{width:100%;border-collapse:collapse;font-size:14.5px}
+  table.annual th,table.annual td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+  table.annual th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<div class="appbar" id="appbar">
+  <h1 id="appTitle">התיק שלי לפי רבעון</h1>
+  <div class="periodbar" id="periodBar">
+    <button class="navbtn" id="prevPeriodBtn" aria-label="רבעון קודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <select id="yearSelect" aria-label="שנה"></select>
+    <select id="quarterSelect" aria-label="רבעון"></select>
+    <button class="navbtn" id="nextPeriodBtn" aria-label="רבעון הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  </div>
+</div>
+<main id="main"></main>
+
+<nav class="bottom" id="bottomNav">
+  <button data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>סקירה</span></button>
+  <button data-view="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg><span>השוואה</span></button>
+  <button data-action="addReport" class="action"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span>הוספת דוח</span></button>
+  <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>היסטוריה</span></button>
+  <button data-view="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>גיבוי וייצוא</span></button>
+</nav>
+
+<div class="modalback" id="modalBack"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="logic.js"></script>
+<script>
+'use strict';
+var L = window.Logic;
+var COLORS = ['#0e7c86','#e8871e','#3b6ea5','#7a4fa3','#c0392b','#2e8b57','#b8860b','#5d6d7e','#a0406e','#4a7c59'];
+var ICONS = {"upload": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"/></svg>", "plus": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>", "pencil": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg>", "trash": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/></svg>", "file": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg>", "sheet": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/></svg>", "download": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/></svg>", "restore": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>"};
+var state = { places: [], reports: [] };
+var view = 'overview';
+var selPeriod = null; // {year, quarter}
+var compareMode = 'prev'; // prev | yoy
+var chartMode = 'total'; // total | nonew
+var historyPlaceFilter = 'all';
+var pendingFile = null; // {name,mime,dataBase64} in report form
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n){ return Math.round(Number(n)||0).toLocaleString('he-IL'); }
+function money(n){ return '<span class="num">₪' + fmt(n) + '</span>'; }
+function signedMoney(n){ var v=Math.round(Number(n)||0); return '<span class="num">' + (v>0?'+':v<0?'−':'') + '₪' + fmt(Math.abs(v)) + '</span>'; }
+function pct(n){ if(n===null||n===undefined||!isFinite(n)) return '—'; var v=Math.round(n*10)/10; return '<span class="num">' + (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(1) + '%</span>'; }
+function cls(n){ return n>0?'pos':n<0?'neg':''; }
+function arrow(n){ return n>0?'▲':n<0?'▼':'■'; }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(function(){t.style.display='none';},2600); }
+
+/* ---------- storage: IndexedDB, fallback localStorage ---------- */
+var DB_NAME='investment-reports-db', STORE='state', KEY='main';
+function idbOpen(){ return new Promise(function(res,rej){
+  var req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=function(){ req.result.createObjectStore(STORE); };
+  req.onsuccess=function(){ res(req.result); };
+  req.onerror=function(){ rej(req.error); };
+});}
+function loadState(){
+  if(!window.indexedDB){ try{ var s=localStorage.getItem('investmentReports.v1'); if(s) state=JSON.parse(s); }catch(e){} return Promise.resolve(); }
+  return idbOpen().then(function(db){ return new Promise(function(res){
+    var tx=db.transaction(STORE,'readonly').objectStore(STORE).get(KEY);
+    tx.onsuccess=function(){ if(tx.result) state=tx.result; res(); };
+    tx.onerror=function(){ res(); };
+  });}).catch(function(){});
+}
+function saveState(){
+  if(!window.indexedDB){ try{ localStorage.setItem('investmentReports.v1', JSON.stringify(state)); }catch(e){ toast('אין מקום לשמירה במכשיר'); } return Promise.resolve(); }
+  return idbOpen().then(function(db){ return new Promise(function(res,rej){
+    var tx=db.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).put(state,KEY);
+    tx.oncomplete=function(){ res(); };
+    tx.onerror=function(){ toast('השמירה נכשלה — ייתכן שאין מקום במכשיר'); rej(tx.error); };
+  });});
+}
+/* ---------- period selection ---------- */
+function ensurePeriod(){
+  var latest = L.latestPeriod(state.reports);
+  if(!selPeriod){
+    if(latest) selPeriod = latest;
+    else { var now=new Date(); selPeriod={year:now.getFullYear(), quarter:Math.floor(now.getMonth()/3)+1}; }
+  }
+}
+function renderPeriodBar(){
+  ensurePeriod();
+  var years = L.yearsFromReports(state.reports);
+  var nowY = new Date().getFullYear();
+  if(years.indexOf(selPeriod.year)<0) years.push(selPeriod.year);
+  if(years.indexOf(nowY)<0) years.push(nowY);
+  years.sort(function(a,b){return b-a;});
+  $('yearSelect').innerHTML = years.map(function(y){
+    return '<option value="'+y+'"'+(y===selPeriod.year?' selected':'')+'>'+y+'</option>';
+  }).join('');
+  $('quarterSelect').innerHTML = [1,2,3,4].map(function(q){
+    return '<option value="'+q+'"'+(q===selPeriod.quarter?' selected':'')+'>רבעון '+q+'</option>';
+  }).join('');
+}
+function setPeriod(p){ selPeriod=p; render(); }
+
+/* ---------- shared bits ---------- */
+function placeColor(placeId){
+  var idx = state.places.findIndex(function(p){return p.id===placeId;});
+  return COLORS[Math.max(idx,0)%COLORS.length];
+}
+function conclusionLine(cmp, label){
+  if(!cmp.hasCommon && cmp.newMoney===0){
+    return '<div class="conclusion">'+label+': אין נתונים להשוואה</div>';
+  }
+  var parts = [];
+  parts.push(label+': התיק '+(cmp.totalChange>=0?'גדל':'קטן')+' ב־<b class="'+cls(cmp.totalChange)+'">'+signedMoney(cmp.totalChange)+'</b> ('+pct(cmp.totalChangePct)+')');
+  var sub = [];
+  if(cmp.hasCommon) sub.push('רווח '+signedMoney(cmp.profit)+' · תשואה '+pct(cmp.pct));
+  if(cmp.netDeposits!==0) sub.push('הפקדות נטו '+signedMoney(cmp.netDeposits));
+  if(cmp.newMoney>0) sub.push('כולל דוח ראשון של '+money(cmp.newMoney));
+  return '<div class="conclusion">'+parts.join('')+(sub.length?'<div style="color:var(--muted);font-size:14px;margin-top:3px">'+sub.join(' · ')+'</div>':'')+'</div>';
+}
+function donutSvg(rows, total){
+  var r=84, c=2*Math.PI*r, offset=0, segs='';
+  rows.forEach(function(row){
+    var frac = total>0 ? row.amount/total : 0;
+    var len = frac*c;
+    segs += '<circle cx="110" cy="110" r="'+r+'" fill="none" stroke="'+row.color+'" stroke-width="34" '+
+      'stroke-dasharray="'+Math.max(len-2,0)+' '+(c-len+2)+'" stroke-dashoffset="'+(-offset)+'" '+
+      'transform="rotate(-90 110 110)"></circle>';
+    offset += len;
+  });
+  if(!rows.length) segs='<circle cx="110" cy="110" r="'+r+'" fill="none" stroke="#e3e8ec" stroke-width="34"></circle>';
+  return '<svg width="220" height="220" viewBox="0 0 220 220" role="img">'+segs+'</svg>';
+}
+
+
+function backupSectionHtml(){
+  return '<div class="card"><h2>גיבוי וייצוא</h2><div class="stack">'+
+    '<button class="ghost" onclick="exportExcel()">'+ICONS.sheet+'ייצוא לאקסל</button>'+
+    '<button class="ghost" onclick="exportBackup()">'+ICONS.download+'הורדת גיבוי מלא</button>'+
+    '<button class="ghost" onclick="document.getElementById(\'importFile\').click()">'+ICONS.restore+'שחזור מגיבוי</button>'+
+    '<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackupFile(this)">'+
+    '</div><div class="formhint">הייצוא כולל את כל השנים. הגיבוי כולל גם קבצים מצורפים. '+
+    'שימו לב: iOS עלול למחוק נתוני אתר שלא היה בשימוש זמן רב, ולכן חשוב לשמור גיבוי חיצוני מדי פעם, למשל ב-iCloud או במייל לעצמכם.</div></div>';
+}
+
+/* ---------- overview ---------- */
+function renderOverview(){
+  var main=$('main');
+  if(!state.places.length && !state.reports.length){
+    main.innerHTML =
+      '<div class="card empty"><div class="upicon">'+ICONS.upload+'</div>'+
+      '<div class="big">מתחילים בשני צעדים</div>'+
+      '<div class="steps"><div><b>1.</b> הוסיפו בית השקעה ראשון</div>'+
+      '<div><b>2.</b> הוסיפו דוח רבעוני — גם דוח ישן, למשל מ־2023</div></div>'+
+      '<div class="stack" style="margin-top:18px">'+
+      '<button class="primary" onclick="openPlaceForm()">'+ICONS.plus+'הוספת בית השקעה</button>'+
+      '<button class="ghost" onclick="openReportForm()">הוספת דוח</button></div></div>'+
+      '<div class="card"><div class="rowline"><h2 style="margin:0">בתי ההשקעה שלי</h2>'+
+      '<button class="smallbtn" onclick="openPlaceForm()">'+ICONS.plus+'בית השקעה</button></div>'+
+      '<div style="color:var(--muted);margin-top:10px">עוד לא הוספתם בתי השקעה</div></div>'+
+      backupSectionHtml();
+    return;
+  }
+  ensurePeriod();
+  var map = L.reportsAt(state.reports, selPeriod.year, selPeriod.quarter);
+  var total = L.totalAt(state.reports, selPeriod.year, selPeriod.quarter);
+  var cmpPrev = L.comparePeriods(state.reports, state.places, selPeriod, L.prevQuarter(selPeriod));
+  var cmpYoy = L.comparePeriods(state.reports, state.places, selPeriod, L.sameQuarterLastYear(selPeriod));
+  var rows = state.places.filter(function(p){return map[p.id];}).map(function(p){
+    return { place:p, amount:Number(map[p.id].amount)||0, color:placeColor(p.id), report:map[p.id] };
+  }).sort(function(a,b){return b.amount-a.amount;});
+  var missingInvested = state.places.filter(function(p){
+    return map[p.id] && L.investedForPlace(p, state.reports, selPeriod)===null;
+  });
+
+  var html = '';
+  html += '<div class="card"><div class="totallabel">סך התיק · '+L.periodLabel(selPeriod.year,selPeriod.quarter)+'</div>'+
+    '<div class="total">'+money(total)+'</div>'+
+    conclusionLine(cmpPrev,'מול רבעון קודם')+
+    conclusionLine(cmpYoy,'מול אותו רבעון שנה שעברה')+'</div>';
+
+  html += '<div class="card"><div class="rowline"><h2>חלוקת התיק</h2>'+
+    '<button class="smallbtn" onclick="openPlaceForm()">'+ICONS.plus+'בית השקעה</button></div>'+
+    '<div class="donutwrap">'+donutSvg(rows,total)+
+    '<div class="donutcenter"><div class="big">'+money(total)+'</div>'+
+    '<div class="small">'+L.periodLabel(selPeriod.year,selPeriod.quarter)+'</div></div></div>';
+
+  if(missingInvested.length){
+    html += '<div class="notice">חסר סכום השקעה מקורי ל־'+missingInvested.length+
+      (missingInvested.length===1?' בית השקעה':' בתי השקעה')+' — הוסיפו בעריכת בית ההשקעה כדי לראות רווח כולל.</div>';
+  }
+
+  html += '<div class="rowline" style="margin:14px 2px 2px"><h2 style="font-size:16px;margin:0;color:var(--navy)">בתי ההשקעה שלי</h2></div>';
+  state.places.forEach(function(p){
+    var rep = map[p.id];
+    var overall = rep ? L.overallProfit(p, state.reports, selPeriod) : null;
+    html += '<div class="place"><div class="rowline">'+
+      '<div><span class="dot" style="background:'+placeColor(p.id)+'"></span><span class="name">'+esc(p.name)+'</span>'+
+      '<div class="meta">'+(rep ? 'דוח '+L.periodLabel(rep.year,rep.quarter) : 'אין דוח לרבעון הנבחר')+
+      (overall ? ' · השקעתי '+money(overall.invested)+' · רווח כולל <span class="'+cls(overall.profit)+'">'+signedMoney(overall.profit)+' ('+pct(overall.pct)+')</span>' : '')+
+      '</div></div>'+
+      '<div class="amount">'+(rep ? money(rep.amount)+'<div class="meta">'+(total>0?Math.round(rep.amount/total*1000)/10:0)+'%</div>' : '—')+'</div></div>'+
+      '<div style="margin-top:7px;display:flex;gap:8px">'+
+      '<button class="smallbtn" onclick="openPlaceForm('+p.id+')">עריכת בית השקעה</button>'+
+      (rep ? '' : '<button class="smallbtn" onclick="openReportForm(null,'+p.id+')">הוספת דוח</button>')+
+      '</div></div>';
+  });
+  html += '</div>' + backupSectionHtml();
+  main.innerHTML = html;
+}
+/* ---------- comparison ---------- */
+function renderCompare(){
+  var main=$('main');
+  if(!state.reports.length){
+    main.innerHTML='<div class="card empty"><div class="big">אין נתונים להשוואה</div><div>הוסיפו דוחות רבעוניים כדי לראות השוואות.</div></div>';
+    return;
+  }
+  ensurePeriod();
+  var prev = compareMode==='prev' ? L.prevQuarter(selPeriod) : L.sameQuarterLastYear(selPeriod);
+  var cmp = L.comparePeriods(state.reports, state.places, selPeriod, prev);
+  var cmpPrev = L.comparePeriods(state.reports, state.places, selPeriod, L.prevQuarter(selPeriod));
+  var cmpYoy = L.comparePeriods(state.reports, state.places, selPeriod, L.sameQuarterLastYear(selPeriod));
+
+  var html='<div class="card"><h2>השוואה · '+L.periodLabel(selPeriod.year,selPeriod.quarter)+'</h2>'+
+    conclusionLine(cmpPrev,'מול רבעון קודם')+
+    conclusionLine(cmpYoy,'מול אותו רבעון שנה שעברה')+
+    '<div class="toggle" style="margin-top:12px">'+
+    '<button class="'+(compareMode==='prev'?'active':'')+'" onclick="compareMode=\'prev\';render()">מול רבעון קודם</button>'+
+    '<button class="'+(compareMode==='yoy'?'active':'')+'" onclick="compareMode=\'yoy\';render()">מול שנה שעברה</button></div>';
+
+  cmp.rows.forEach(function(r){
+    html+='<div class="cmprow"><div class="rowline"><div><span class="dot" style="background:'+placeColor(r.placeId)+'"></span><b>'+esc(r.name)+'</b></div>'+
+      '<div class="num"><b>'+money(r.end)+'</b></div></div>'+
+      '<div style="color:var(--muted);font-size:14.5px;margin-top:3px">';
+    if(r.status==='both'){
+      html+='<span class="'+cls(r.change)+'">'+arrow(r.change)+' '+signedMoney(r.change)+'</span>'+
+        ' · רווח <span class="'+cls(r.profit)+'">'+signedMoney(r.profit)+'</span>'+
+        ' · תשואה <span class="'+cls(r.pct||0)+'">'+pct(r.pct)+'</span>'+
+        (r.netDeposits!==0 ? ' · הפקדות נטו '+signedMoney(r.netDeposits) : '');
+    } else if(r.status==='new'){
+      html+='דוח ראשון בתיק — לא נספר כרווח';
+    } else {
+      html+='אין דוח לרבעון הנבחר';
+    }
+    html+='</div></div>';
+  });
+
+  html+='<details class="help"><summary>מה זה אומר?</summary>'+
+    '<p><b>שינוי בסכום</b> — כמה השווי גדל או קטן, כולל כסף שהפקדתם.</p>'+
+    '<p><b>הפקדות נטו</b> — הפקדות פחות משיכות בתקופה.</p>'+
+    '<p><b>רווח</b> — השינוי בסכום בניכוי ההפקדות נטו. זה הכסף שההשקעה עצמה הרוויחה.</p>'+
+    '<p><b>תשואה</b> — הרווח באחוזים, בשיטת Modified Dietz: ההפקדות משוקללות כאילו נכנסו באמצע התקופה, כדי שהפקדה גדולה לא תעוות את האחוז.</p>'+
+    '<p><b>דוח ראשון</b> של בית השקעה חדש מוצג ככסף חדש, לא כרווח.</p></details></div>';
+
+  // Chart
+  var series=L.chartSeries(state.reports);
+  var maxVal=Math.max.apply(null, series.map(function(s){return s.total;}).concat([1]));
+  html+='<div class="card"><h2>סך התיק לאורך זמן</h2>'+
+    '<div class="toggle"><button class="'+(chartMode==='total'?'active':'')+'" onclick="chartMode=\'total\';render()">שווי כולל</button>'+
+    '<button class="'+(chartMode==='nonew'?'active':'')+'" onclick="chartMode=\'nonew\';render()">בלי כסף חדש</button></div>'+
+    '<div class="chart">';
+  series.forEach(function(s){
+    var shown = chartMode==='total' ? s.total : Math.max(s.total - s.newMoney, 0);
+    var h = Math.max(Math.round(shown/maxVal*128), 3);
+    var newH = chartMode==='total' && s.total>0 ? Math.round(s.newMoney/s.total*h) : 0;
+    html+='<div class="barwrap"><div class="barval num">₪'+fmt(shown)+'</div>'+
+      '<div class="bar" style="height:'+h+'px">'+(newH>0?'<div class="newpart" style="height:'+newH+'px"></div>':'')+'</div>'+
+      '<div class="barlabel">'+L.periodLabel(s.year,s.quarter)+'</div></div>';
+  });
+  html+='</div>'+(chartMode==='total'
+    ? '<div class="hint">החלק הכתום בעמודה הוא כסף חדש שנוסף באותו רבעון (דוח ראשון או הפקדות).</div>'
+    : '<div class="hint">מוצג השווי בלי הכסף החדש שנוסף בכל רבעון.</div>')+'</div>';
+
+  // Annual summary
+  var annual=L.annualSummaries(state.reports, state.places);
+  html+='<div class="card"><h2>סיכום שנתי</h2><table class="annual"><tr><th>שנה</th><th>שווי סוף שנה</th><th>הפקדות נטו</th><th>רווח</th><th>תשואה</th></tr>';
+  annual.forEach(function(a){
+    html+='<tr><td class="num">'+a.year+'</td><td>'+money(a.endTotal)+'</td><td>'+signedMoney(a.netDeposits)+'</td>'+
+      '<td>'+(a.profit===null?'—':'<span class="'+cls(a.profit)+'">'+signedMoney(a.profit)+'</span>')+'</td>'+
+      '<td>'+(a.pct===null?'—':'<span class="'+cls(a.pct)+'">'+pct(a.pct)+'</span>')+'</td></tr>';
+  });
+  html+='</table></div>';
+  main.innerHTML=html;
+}
+
+/* ---------- history ---------- */
+function renderHistory(){
+  var main=$('main');
+  var html='<div class="card"><h2>היסטוריית דוחות</h2>'+
+    '<div class="filterrow"><select id="histPlaceFilter" onchange="historyPlaceFilter=this.value;render()">'+
+    '<option value="all"'+(historyPlaceFilter==='all'?' selected':'')+'>כל בתי ההשקעה</option>'+
+    state.places.map(function(p){
+      return '<option value="'+p.id+'"'+(String(p.id)===String(historyPlaceFilter)?' selected':'')+'>'+esc(p.name)+'</option>';
+    }).join('')+'</select></div>'+
+    '<div class="hint">הסינון לפי בית השקעה חל על כל ההיסטוריה, כל השנים.</div></div>';
+
+  var reports=state.reports.filter(function(r){
+    return historyPlaceFilter==='all' || String(r.placeId)===String(historyPlaceFilter);
+  }).slice().sort(function(a,b){
+    return L.periodKey(b.year,b.quarter)-L.periodKey(a.year,a.quarter);
+  });
+  if(!reports.length){
+    html+='<div class="card empty"><div class="big">אין דוחות</div><div>הוסיפו דוח רבעוני ראשון.</div></div>';
+    main.innerHTML=html; return;
+  }
+  var placeName={}; state.places.forEach(function(p){placeName[p.id]=p.name;});
+  var curYear=null;
+  reports.forEach(function(r){
+    if(r.year!==curYear){ curYear=r.year; html+='<div class="yearhead num">'+curYear+'</div>'; }
+    html+='<div class="histrow"><div class="rowline"><div><span class="dot" style="background:'+placeColor(r.placeId)+'"></span><b>'+esc(placeName[r.placeId]||'')+'</b>'+
+      '<div style="color:var(--muted);font-size:14px">רבעון '+r.quarter+' · '+r.year+
+      (r.deposits||r.withdrawals ? ' · הפקדות '+money(r.deposits)+' · משיכות '+money(r.withdrawals) : '')+
+      (r.feePct!=null ? ' · דמי ניהול <span class="num">'+r.feePct+'%</span>' : '')+
+      '</div></div><div class="num"><b>'+money(r.amount)+'</b></div></div>'+
+      (r.note ? '<div class="note">'+esc(r.note)+'</div>' : '')+
+      (r.file ? '<div style="margin-top:8px"><button class="smallbtn" onclick="viewFile('+r.id+')">'+ICONS.file+'צפייה בקובץ: '+esc(r.file.name)+'</button></div>' : '')+
+      '<div class="iconbtns"><button class="editbtn" onclick="openReportForm('+r.id+')">'+ICONS.pencil+'עריכה</button>'+
+      '<button class="delbtn" onclick="confirmDeleteReport('+r.id+')">'+ICONS.trash+'מחיקה</button></div></div>';
+  });
+  main.innerHTML=html;
+}
+
+/* ---------- backup / export ---------- */
+function renderBackup(){ $('main').innerHTML = backupSectionHtml(); }
+function shareOrDownloadFile(name, mime, blob){
+  var file=null;
+  try{ file=new File([blob], name, {type:mime}); }catch(e){}
+  if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+    return navigator.share({files:[file], title:name}).then(function(){ return 'shared'; })
+      .catch(function(e){ if(e && e.name==='AbortError') return 'cancelled'; throw e; });
+  }
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  return Promise.resolve('downloaded');
+}
+function downloadFile(name, mime, text){
+  return shareOrDownloadFile(name, mime, new Blob([text],{type:mime}));
+}
+function exportExcel(){
+  downloadFile('investment-reports.xls','application/vnd.ms-excel', L.buildExcelXml(state))
+    .then(function(r){ if(r!=='cancelled') toast('הקובץ מוכן'); })
+    .catch(function(){ toast('הייצוא נכשל'); });
+}
+function exportBackup(){
+  downloadFile('investment-reports-backup.json','application/json', L.serializeBackup(state))
+    .then(function(r){ if(r!=='cancelled') toast('הגיבוי מוכן'); })
+    .catch(function(){ toast('הגיבוי נכשל'); });
+}
+function importBackupFile(input){
+  var file=input.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      state=L.mergeBackup(state, JSON.parse(reader.result));
+      saveState().then(function(){ selPeriod=null; toast('הגיבוי שוחזר'); render(); });
+    }catch(e){ toast('קובץ גיבוי לא תקין'); }
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+function viewFile(reportId){
+  var r=state.reports.filter(function(x){return x.id===reportId;})[0];
+  if(!r||!r.file) return;
+  var mime=r.file.mime||'application/octet-stream';
+  var bin=atob(r.file.dataBase64), bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  var blob=new Blob([bytes],{type:mime});
+  var isViewable = mime==='application/pdf' || mime.indexOf('image/')===0;
+  if(isViewable){
+    var url=URL.createObjectURL(blob);
+    var win=window.open(url,'_blank');
+    if(!win){
+      shareOrDownloadFile(r.file.name, mime, blob)
+        .catch(function(){ toast('לא ניתן לפתוח את הקובץ'); });
+    }
+    setTimeout(function(){URL.revokeObjectURL(url);},60000);
+  } else {
+    shareOrDownloadFile(r.file.name, mime, blob)
+      .catch(function(){ toast('לא ניתן לפתוח את הקובץ'); });
+  }
+}
+/* ---------- modals & forms ---------- */
+function openModal(html){ $('modalBox').innerHTML=html; $('modalBack').classList.add('open'); }
+function closeModal(){ $('modalBack').classList.remove('open'); pendingFile=null; }
+$('modalBack').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+function openPlaceForm(placeId){
+  var p = placeId ? state.places.filter(function(x){return x.id===placeId;})[0] : null;
+  var hasReports = p && state.reports.some(function(r){return r.placeId===p.id;});
+  openModal('<h2>'+(p?'עריכת בית השקעה':'הוספת בית השקעה')+'</h2>'+
+    '<label class="f">שם בית ההשקעה</label><input id="placeName" value="'+esc(p?p.name:'')+'" placeholder="למשל: אלטשולר שחם">'+
+    '<label class="f">סך כסף שהשקעתי עד היום, לפני הדוחות שבמערכת (₪)</label>'+
+    '<input id="placeInitial" type="number" inputmode="decimal" min="0" value="'+(p&&p.initialInvested!=null?p.initialInvested:'')+'" placeholder="לא חובה">'+
+    '<div class="formhint">הסכום שהכנסתם מהכיס לאורך השנים, פחות משיכות. ממנו מחושב הרווח הכולל. אפשר להשאיר ריק ולמלא אחר כך.</div>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="primary" onclick="savePlace('+(p?p.id:'null')+')">שמירה</button></div>'+
+    (p ? '<div style="margin-top:14px"><button class="danger" style="width:100%" onclick="confirmDeletePlace('+p.id+')">מחיקת בית ההשקעה</button>'+
+      (hasReports?'<div class="formhint">לבית ההשקעה יש דוחות — המחיקה תמחק גם אותם.</div>':'')+'</div>' : ''));
+}
+function savePlace(placeId){
+  var name=$('placeName').value.trim();
+  if(!name){ toast('צריך שם לבית ההשקעה'); return; }
+  var initialRaw=$('placeInitial').value.trim();
+  var initial=initialRaw===''?null:Number(initialRaw);
+  if(initial!==null && (isNaN(initial)||initial<0)){ toast('סכום השקעה לא תקין'); return; }
+  if(placeId){
+    var p=state.places.filter(function(x){return x.id===placeId;})[0];
+    p.name=name; p.initialInvested=initial;
+  } else {
+    var id=state.places.reduce(function(m,x){return Math.max(m,x.id);},0)+1;
+    state.places.push({id:id,name:name,initialInvested:initial});
+  }
+  saveState().then(function(){ closeModal(); toast('נשמר'); render(); });
+}
+function confirmDeletePlace(placeId){
+  var p=state.places.filter(function(x){return x.id===placeId;})[0];
+  var count=state.reports.filter(function(r){return r.placeId===placeId;}).length;
+  openModal('<h2>מחיקת בית השקעה</h2><p>למחוק את <b>'+esc(p.name)+'</b>'+
+    (count?' ואת '+count+' הדוחות שלו':'')+'? אי אפשר לבטל.</p>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="danger" style="flex:2" onclick="deletePlace('+placeId+')">מחיקה</button></div>');
+}
+function deletePlace(placeId){
+  state.places=state.places.filter(function(x){return x.id!==placeId;});
+  state.reports=state.reports.filter(function(r){return r.placeId!==placeId;});
+  saveState().then(function(){ closeModal(); toast('נמחק'); render(); });
+}
+
+function openReportForm(reportId, presetPlaceId){
+  if(!state.places.length){ openPlaceForm(); toast('קודם מוסיפים בית השקעה'); return; }
+  var r = reportId ? state.reports.filter(function(x){return x.id===reportId;})[0] : null;
+  ensurePeriod();
+  pendingFile = r && r.file ? r.file : null;
+  var year = r?r.year:selPeriod.year, quarter=r?r.quarter:selPeriod.quarter;
+  openModal('<h2>'+(r?'עריכת דוח':'הוספת דוח רבעוני')+'</h2>'+
+    '<label class="f">בית השקעה</label><select id="repPlace">'+
+    state.places.map(function(p){
+      var sel=(r&&r.placeId===p.id)||(!r&&presetPlaceId===p.id);
+      return '<option value="'+p.id+'"'+(sel?' selected':'')+'>'+esc(p.name)+'</option>';
+    }).join('')+'</select>'+
+    '<div class="grid2"><div><label class="f">שנה</label>'+
+    '<input id="repYear" type="number" inputmode="numeric" min="2000" max="2100" value="'+year+'"></div>'+
+    '<div><label class="f">רבעון</label><select id="repQuarter">'+
+    [1,2,3,4].map(function(q){return '<option value="'+q+'"'+(q===quarter?' selected':'')+'>רבעון '+q+'</option>';}).join('')+
+    '</select></div></div>'+
+    '<label class="f">שווי בסוף הרבעון (₪)</label>'+
+    '<input id="repAmount" type="number" inputmode="decimal" min="0" value="'+(r?r.amount:'')+'" placeholder="למשל 58000">'+
+    '<div class="grid2"><div><label class="f">הפקדות ברבעון (₪)</label>'+
+    '<input id="repDeposits" type="number" inputmode="decimal" min="0" value="'+(r?r.deposits||0:0)+'"></div>'+
+    '<div><label class="f">משיכות ברבעון (₪)</label>'+
+    '<input id="repWithdrawals" type="number" inputmode="decimal" min="0" value="'+(r?r.withdrawals||0:0)+'"></div></div>'+
+    '<label class="f">דמי ניהול (%) — לא חובה</label>'+
+    '<input id="repFee" type="number" inputmode="decimal" min="0" step="0.01" value="'+(r&&r.feePct!=null?r.feePct:'')+'" placeholder="למשל 0.5">'+
+    '<label class="f">הערות</label><textarea id="repNote">'+esc(r?r.note||'':'')+'</textarea>'+
+    '<label class="f">קובץ הדוח (PDF או תמונה) — לא חובה</label>'+
+    '<input type="file" id="repFile" accept=".pdf,image/*" onchange="onReportFile(this)">'+
+    '<div class="formhint" id="repFileHint">'+(pendingFile?'מצורף: '+esc(pendingFile.name):'הקובץ נשמר במכשיר לצפייה. באפליקציה הזו המספרים לא נקראים מהקובץ אוטומטית — מזינים אותם בטופס.')+'</div>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="primary" onclick="saveReport('+(r?r.id:'null')+')">שמירה</button></div>');
+}
+function onReportFile(input){
+  var file=input.files[0]; if(!file) return;
+  if(file.size>8*1024*1024){ toast('הקובץ גדול מדי (מקסימום 8MB)'); input.value=''; return; }
+  var reader=new FileReader();
+  reader.onload=function(){
+    var base64=String(reader.result).split(',')[1]||'';
+    pendingFile={name:file.name,mime:file.type||'application/octet-stream',dataBase64:base64};
+    $('repFileHint').textContent='מצורף: '+file.name;
+  };
+  reader.readAsDataURL(file);
+}
+function saveReport(reportId){
+  var placeId=Number($('repPlace').value);
+  var year=Number($('repYear').value), quarter=Number($('repQuarter').value);
+  var amount=Number($('repAmount').value);
+  var deposits=Number($('repDeposits').value)||0;
+  var withdrawals=Number($('repWithdrawals').value)||0;
+  var feeRaw=$('repFee').value.trim();
+  var feePct=feeRaw===''?null:Number(feeRaw);
+  if(!L.validateYear(year)){ toast('שנה לא תקינה (2000–2100)'); return; }
+  if(!L.validateQuarter(quarter)){ toast('רבעון לא תקין'); return; }
+  if(isNaN(amount)||amount<0||$('repAmount').value.trim()===''){ toast('צריך שווי סוף רבעון'); return; }
+  if(deposits<0||withdrawals<0){ toast('הפקדות ומשיכות לא יכולות להיות שליליות'); return; }
+  if(feePct!==null&&(isNaN(feePct)||feePct<0)){ toast('דמי ניהול לא תקינים'); return; }
+  var existing=state.reports.filter(function(x){
+    return x.placeId===placeId&&x.year===year&&x.quarter===quarter&&x.id!==reportId;
+  })[0];
+  var rec={
+    id: reportId || (existing?existing.id:state.reports.reduce(function(m,x){return Math.max(m,x.id);},0)+1),
+    placeId:placeId, year:year, quarter:quarter, amount:amount,
+    deposits:deposits, withdrawals:withdrawals, feePct:feePct,
+    note:$('repNote').value, file:pendingFile
+  };
+  if(reportId){
+    state.reports=state.reports.map(function(x){return x.id===reportId?rec:x;});
+  } else if(existing){
+    state.reports=state.reports.map(function(x){return x.id===existing.id?rec:x;});
+    toast('הדוח הקיים לרבעון הזה עודכן');
+  } else {
+    state.reports.push(rec);
+  }
+  selPeriod={year:year,quarter:quarter};
+  saveState().then(function(){ closeModal(); toast('הדוח נשמר'); render(); });
+}
+function confirmDeleteReport(reportId){
+  var r=state.reports.filter(function(x){return x.id===reportId;})[0];
+  var p=state.places.filter(function(x){return x.id===r.placeId;})[0];
+  openModal('<h2>מחיקת דוח</h2><p>למחוק את הדוח של <b>'+esc(p?p.name:'')+'</b> לרבעון '+
+    r.quarter+' '+r.year+'? אי אפשר לבטל.</p>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="danger" style="flex:2" onclick="deleteReport('+reportId+')">מחיקה</button></div>');
+}
+function deleteReport(reportId){
+  state.reports=state.reports.filter(function(x){return x.id!==reportId;});
+  saveState().then(function(){ closeModal(); toast('הדוח נמחק'); render(); });
+}
+
+/* ---------- render & init ---------- */
+function render(){
+  var titles={overview:'התיק שלי לפי רבעון',compare:'השוואה',history:'היסטוריה',backup:'גיבוי וייצוא'};
+  $('appTitle').textContent = titles[view] || titles.overview;
+  $('periodBar').style.display = state.reports.length ? 'flex' : 'none';
+  renderPeriodBar();
+  document.querySelectorAll('#bottomNav button[data-view]').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-view')===view);
+  });
+  if(view==='overview') renderOverview();
+  else if(view==='compare') renderCompare();
+  else if(view==='history') renderHistory();
+  else if(view==='backup') renderBackup();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('#bottomNav button').forEach(function(b){
+  b.addEventListener('click', function(){
+    if(b.getAttribute('data-action')==='addReport'){ openReportForm(); return; }
+    view=b.getAttribute('data-view'); render();
+  });
+});
+$('yearSelect').addEventListener('change', function(){ selPeriod={year:Number(this.value),quarter:selPeriod.quarter}; render(); });
+$('quarterSelect').addEventListener('change', function(){ selPeriod={year:selPeriod.year,quarter:Number(this.value)}; render(); });
+$('prevPeriodBtn').addEventListener('click', function(){ setPeriod(L.prevQuarter(selPeriod)); });
+$('nextPeriodBtn').addEventListener('click', function(){
+  setPeriod(L.keyToPeriod(L.periodKey(selPeriod.year,selPeriod.quarter)+1));
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+if(navigator.storage && navigator.storage.persist){
+  navigator.storage.persist().catch(function(){});
+}
+loadState().then(function(){ render(); });
+</script>
+</body>
+</html>
