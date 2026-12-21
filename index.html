@@ -22,7 +22,9 @@
     --bg:#f4f7f9; --card:#ffffff; --ink:#14232c; --muted:#64737f;
     --navy:#0b3b4f; --accent:#0e7c86; --orange:#e8871e;
     --green:#1a7f37; --red:#c0392b; --line:#e2e8ee; --chip:#eef3f6;
+    --vv-height:100dvh; --vv-top:0px;
   }
+  html{scroll-padding-bottom:120px}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
     font-family:'Heebo',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -53,9 +55,10 @@
   .pos{color:var(--green)} .neg{color:var(--red)}
   .donutwrap{display:flex;flex-direction:column;align-items:center}
   .donutcenter{text-align:center;margin-top:-128px;height:128px;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .donutcenter .big{font-size:21px;font-weight:800;color:var(--navy)}
-  .donutcenter .small{color:var(--muted);font-size:13.5px}
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    max-width:126px;margin-right:auto;margin-left:auto;transform:translateY(-5px)}
+  .donutcenter .big{font-size:19px;font-weight:800;color:var(--navy);white-space:nowrap}
+  .donutcenter .small{color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap}
   .place{padding:12px 2px;border-bottom:1px solid var(--line)}
   .place:last-child{border-bottom:none}
   .place .name{font-weight:700;font-size:16px}
@@ -126,12 +129,30 @@
   .filterrow select{flex:1;width:auto;font-size:15px;padding:10px;border-radius:11px;
     border:1px solid var(--line);background:#fff}
   .hint{color:var(--muted);font-size:13.5px;margin:2px 0 12px}
-  .modalback{position:fixed;inset:0;background:rgba(10,25,35,.5);z-index:50;
+  /* Keyboard-aware sheet: height/top track visualViewport (set in JS),
+     so the form lives in the visible area above the keyboard. */
+  .modalback{position:fixed;left:0;right:0;top:var(--vv-top,0px);
+    height:100vh;height:100dvh;height:var(--vv-height,100dvh);
+    background:rgba(10,25,35,.5);z-index:50;
     display:none;align-items:flex-end;justify-content:center}
   .modalback.open{display:flex}
-  .modal{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;
-    border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .modal{background:#fff;width:100%;max-width:720px;padding:0;overflow:hidden;
+    display:flex;flex-direction:column;
+    max-height:92vh;max-height:calc(var(--vv-height,100dvh) - 8px);
+    border-radius:20px 20px 0 0}
   .modal h2{margin:0 0 12px;font-size:18px;color:var(--navy)}
+  .modalhead{flex:0 0 auto;padding:18px 16px 2px;background:#fff}
+  .modalhead h2{margin:0}
+  .modalbody{flex:1 1 auto;min-height:0;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:8px 16px 16px;scroll-padding-top:14px;scroll-padding-bottom:18px}
+  .modalbody>label.f:first-child{margin-top:2px}
+  .modalfoot{flex:0 0 auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:#fff}
+  .modalfoot .btnrow{margin-top:0}
+  /* While symbol search is active the save/cancel bar steps aside so the
+     options list is never hidden behind it (or pushed under the keyboard). */
+  .modal.searching .stockfoot,.modal.searching .modalfoot{display:none}
   label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 5px}
   .modal input,.modal select,.modal textarea{width:100%;font-size:16px;padding:11px 12px;
     border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
@@ -141,7 +162,7 @@
   .symlist{border:1px solid var(--line);border-radius:11px;margin-top:6px;overflow:hidden;display:none}
   .symlist.open{display:block}
   .symopt{width:100%;text-align:right;background:#fff;border:none;border-bottom:1px solid var(--line);
-    padding:11px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+    min-height:48px;padding:11px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
   .symopt:last-child{border-bottom:none}
   .symopt:active{background:var(--chip)}
   .symopt .sym{font-weight:800;color:var(--navy);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
@@ -150,6 +171,59 @@
   .symstatus{font-size:13.5px;margin-top:7px;color:var(--muted)}
   .symstatus.ok{color:var(--green);font-weight:700}
   .symstatus.warn{color:var(--orange);font-weight:600}
+
+  /* stock holding form: clear structure, sticky head/foot */
+  .modal.stockmodal{padding:0;overflow:hidden;display:flex;flex-direction:column;
+    max-height:94vh;max-height:calc(var(--vv-height,100dvh) - 8px)}
+  .stockhead{flex:0 0 auto;padding:18px 16px 12px;border-bottom:1px solid var(--line);background:#fff}
+  .stockhead h2{margin:0 0 12px}
+  .modetoggle{display:flex;gap:8px}
+  .modetoggle button{flex:1;min-height:54px;border-radius:14px;border:2px solid var(--line);
+    background:#fff;color:var(--muted);font-size:17px;font-weight:800;cursor:pointer;padding:10px 6px}
+  .modetoggle button.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .stockbody{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;padding:12px 16px 16px;min-height:0;
+    scroll-padding-top:14px;scroll-padding-bottom:18px}
+  .stockbody>label.f:first-child{margin-top:2px}
+  .stockfoot{flex:0 0 auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:#fff}
+  .stockfoot .btnrow{margin-top:0}
+  .quickchips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 9px;padding:5px 1px 3px}
+  .quickchip{background:var(--chip);color:var(--navy);border:1px solid var(--line);
+    border-radius:999px;padding:8px 14px;font-size:14.5px;font-weight:700;cursor:pointer;line-height:1.35}
+  .quickchip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .modal input.biginput{font-size:23px;font-weight:800;padding:14px;color:var(--navy)}
+  .modehelp{color:var(--muted);font-size:13.5px;margin-top:12px}
+  .livebox{background:var(--chip);border-radius:14px;padding:14px;margin-top:14px;text-align:center}
+  .livebox .livetitle{color:var(--muted);font-size:14px;font-weight:600}
+  .livebox .liveval{font-size:30px;font-weight:800;color:var(--navy);margin:2px 0}
+  .livebox .liveprofit{font-size:16px;font-weight:700}
+  .livebox .livemissing{color:var(--muted);font-size:15px;padding:6px 0}
+  .livebox .livenote{color:var(--muted);font-size:12.5px;margin-top:7px}
+  details.advanced{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+  details.advanced summary{color:var(--navy);font-weight:700;cursor:pointer;padding:8px 0;font-size:15px}
+  .stockvalue{font-size:21px;font-weight:800;color:var(--navy);text-align:left;white-space:nowrap}
+  .investline{font-size:14.5px;margin-top:3px}
+  .stockrow{cursor:pointer}
+  .stockside{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+  .stockactions{display:flex;gap:6px;margin-top:4px}
+  .stockactions button{width:40px;height:40px;border-radius:999px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;padding:0}
+  .stockactions button svg{width:17px;height:17px}
+  .stockactions .editbtn{background:var(--chip);border:1px solid var(--line);color:var(--navy)}
+  .stockactions .delbtn{background:#fff;border:1px solid #f0c9c4;color:var(--red)}
+  .markettag{display:inline-block;background:var(--chip);border:1px solid var(--line);
+    color:var(--navy);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;
+    margin:2px 0 2px 6px;white-space:nowrap}
+  .markettag.open{background:#e6f4ea;border-color:#bfe3cc;color:var(--green)}
+  .groupdetail{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px}
+  .purchaserow{display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:7px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .purchaserow:last-child{border-bottom:none}
+  .purchaserow .pmeta{color:var(--muted);font-size:13px;margin-top:1px}
+  .chev{display:inline-flex;vertical-align:-3px;color:var(--muted);margin-right:4px}
+  .chev svg{width:16px;height:16px}
+  .netline{color:var(--muted);font-size:13.5px;margin-top:6px;text-align:center}
   .btnrow{display:flex;gap:10px;margin-top:18px}
   .btnrow .primary{flex:2}.btnrow .ghost{flex:1}
   .toast{position:fixed;bottom:104px;right:50%;transform:translateX(50%);
@@ -538,9 +612,90 @@ function viewFile(reportId){
       .catch(function(){ toast('לא ניתן לפתוח את הקובץ'); });
   }
 }
-/* ---------- modals & forms ---------- */
-function openModal(html){ $('modalBox').innerHTML=html; $('modalBack').classList.add('open'); }
-function closeModal(){ $('modalBack').classList.remove('open'); pendingFile=null; }
+/* ---------- modals & forms (keyboard-aware) ---------- */
+/* The sheet is sized to the visible viewport above the keyboard:
+   visualViewport on iOS/Android WebView, dvh/innerHeight as fallback.
+   Every form is head (fixed) + body (scrolls) + foot (fixed save/cancel),
+   so buttons never float over fields or the live preview. */
+function syncVisualViewport(){
+  var vv=window.visualViewport;
+  var h=vv?vv.height:window.innerHeight;
+  var top=vv?vv.offsetTop:0;
+  if(h>0) document.documentElement.style.setProperty('--vv-height', h+'px');
+  document.documentElement.style.setProperty('--vv-top', (top||0)+'px');
+}
+function scrollFieldIntoView(el, alignTop){
+  if(!el) return;
+  var body=el.closest ? el.closest('.stockbody,.modalbody') : null;
+  if(body){
+    var er=el.getBoundingClientRect(), br=body.getBoundingClientRect();
+    if(alignTop){
+      /* Symbol search: park the field at the top so the options below it
+         get the whole visible area above the keyboard. */
+      body.scrollTop += (er.top - br.top) - 12;
+    } else if(er.bottom>br.bottom-14 || er.top<br.top+12){
+      body.scrollTop += (er.top - br.top) - Math.max(14,(br.height-er.height)/3);
+    }
+  } else if(el.scrollIntoView){
+    try{ el.scrollIntoView({block:'center'}); }catch(e){ el.scrollIntoView(); }
+  }
+}
+function keepFocusedFieldVisible(){
+  var el=document.activeElement;
+  if(!el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+  if(!$('modalBack').classList.contains('open') && el.id!=='histPlaceFilter') return;
+  scrollFieldIntoView(el, el.id==='stkSymbol' && $('modalBox').classList.contains('searching'));
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', function(){
+    syncVisualViewport(); setTimeout(keepFocusedFieldVisible, 60);
+  });
+  window.visualViewport.addEventListener('scroll', syncVisualViewport);
+}
+window.addEventListener('resize', syncVisualViewport);
+window.addEventListener('orientationchange', function(){ setTimeout(syncVisualViewport, 120); });
+document.addEventListener('focusin', function(e){
+  if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){
+    setTimeout(keepFocusedFieldVisible, 80);
+    setTimeout(keepFocusedFieldVisible, 350);
+  }
+});
+syncVisualViewport();
+function openModal(html, cls){
+  var box=$('modalBox');
+  box.className='modal'+(cls?' '+cls:'');
+  box.innerHTML=html;
+  if(cls!=='stockmodal'){
+    /* Generic form -> fixed head (title), scrolling body, fixed foot
+       (the save/cancel row). Anything after that row (e.g. delete) stays
+       in the scrolling body, above the foot. */
+    var head=document.createElement('div'); head.className='modalhead';
+    var bodyEl=document.createElement('div'); bodyEl.className='modalbody';
+    var foot=document.createElement('div'); foot.className='modalfoot';
+    var title=box.querySelector(':scope > h2');
+    if(title) head.appendChild(title);
+    var btnrow=box.querySelector(':scope > .btnrow');
+    var nodes=Array.prototype.slice.call(box.childNodes);
+    nodes.forEach(function(n){ if(n!==btnrow) bodyEl.appendChild(n); });
+    if(btnrow) foot.appendChild(btnrow);
+    box.innerHTML='';
+    if(head.childNodes.length) box.appendChild(head);
+    box.appendChild(bodyEl);
+    if(foot.childNodes.length) box.appendChild(foot);
+    bodyEl.scrollTop=0;
+  } else {
+    var sb=box.querySelector('.stockbody');
+    if(sb) sb.scrollTop=0;
+  }
+  syncVisualViewport();
+  $('modalBack').classList.add('open');
+}
+function closeModal(){
+  $('modalBack').classList.remove('open');
+  $('modalBox').className='modal';
+  pendingFile=null;
+  syncVisualViewport();
+}
 $('modalBack').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
 
 function openPlaceForm(placeId){
@@ -679,6 +834,39 @@ var stocksTimer = null;
 var stocksFetching = false;
 var stocksFetchFailed = false;
 var stocksLastFetch = 0;
+var expandedGroups = {};
+var CHEV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+function toggleGroup(symbol){
+  expandedGroups[symbol]=!expandedGroups[symbol];
+  renderStocks();
+}
+/* Signed amount + percent as one LTR, non-breaking unit (RTL safety). */
+function profitHtml(profit, pctVal){
+  if(profit===null||profit===undefined) return '';
+  var v=Math.round(Number(profit)||0);
+  var s=(v>0?'+':v<0?'−':'')+'₪'+fmt(Math.abs(v));
+  if(pctVal!==null&&pctVal!==undefined&&isFinite(pctVal)){
+    var p=Math.round(pctVal*10)/10;
+    s+=' ('+(p>0?'+':p<0?'−':'')+Math.abs(p).toFixed(1)+'%)';
+  }
+  return '<span class="num">'+s+'</span>';
+}
+function marketTagsHtml(){
+  var markets={};
+  state.stocks.forEach(function(s){
+    var sym=L.normalizeSymbol(s.symbol);
+    var q=state.stockPrices[sym];
+    var key=L.isIsraeliSymbol(sym)?'il':'us';
+    if(!markets[key]) markets[key]={quote:q,symbol:sym};
+  });
+  var labels={us:'ארה״ב',il:'ת״א'};
+  return Object.keys(markets).map(function(key){
+    var m=markets[key];
+    var open=L.marketStatus(m.quote,m.symbol,Date.now())==='open';
+    return '<span class="markettag'+(open?' open':'')+'">'+labels[key]+': '+
+      (open?'שוק פתוח · עיכוב ~15 דק׳':'שוק סגור – מחיר נעילה')+'</span>';
+  }).join('');
+}
 var TREND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
 var REFRESH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
 
@@ -690,7 +878,12 @@ function normalizeState(){
   if(state.fxUsdIls===undefined) state.fxUsdIls=null;
 }
 function stockColor(symbol){
-  var idx=state.stocks.findIndex(function(s){return s.symbol===symbol;});
+  var seen=[];
+  state.stocks.forEach(function(s){
+    var sym=L.normalizeSymbol(s.symbol);
+    if(seen.indexOf(sym)<0) seen.push(sym);
+  });
+  var idx=seen.indexOf(L.normalizeSymbol(symbol));
   return COLORS[Math.max(idx,0)%COLORS.length];
 }
 function fmtPrice(n){
@@ -747,7 +940,7 @@ function fetchText(url){
 }
 function fetchQuote(symbol){
   var url='https://query1.finance.yahoo.com/v8/finance/chart/'+
-    encodeURIComponent(symbol)+'?interval=1d&range=1d';
+    encodeURIComponent(symbol)+'?interval=1d&range=1d&events=div,split';
   return fetchText(url).then(function(text){
     if(!text) return null;
     try{
@@ -763,7 +956,7 @@ function fetchHistory(symbol, dateStr){
   var p1=Math.floor((t-21*86400000)/1000);
   var p2=Math.floor(Math.min(t+21*86400000, Date.now()+86400000)/1000);
   var url='https://query1.finance.yahoo.com/v8/finance/chart/'+
-    encodeURIComponent(symbol)+'?period1='+p1+'&period2='+p2+'&interval=1d';
+    encodeURIComponent(symbol)+'?period1='+p1+'&period2='+p2+'&interval=1d&events=div,split';
   return fetchText(url).then(function(text){
     if(!text) return null;
     try{ return L.parseYahooHistory(JSON.parse(text), dateStr); }
@@ -771,15 +964,22 @@ function fetchHistory(symbol, dateStr){
   });
 }
 /* Amount holding: fetch & store the base price (tracking symbol on the
-   investment date) and the base USD/ILS rate, so it works offline after. */
+   investment date) and the base USD/ILS rate, so it works offline after.
+   The adjusted-close base is refreshed about once a day, because Yahoo
+   rescales historical adjusted closes after dividends — the base and the
+   current adjusted close must share the same scale. */
 function fetchBaseForHolding(h){
   if(!h || h.mode!=='amount' || !h.buyDate) return Promise.resolve(false);
+  var manualBase=Number(h.manualBasePrice)>0;
+  var adjStale=!(Number(h.baseAdjPrice)>0) ||
+    !h.baseAdjAt || (Date.now()-h.baseAdjAt)>12*3600*1000;
   var chain=Promise.resolve(true);
-  if(!(Number(h.basePrice)>0)){
+  if(!manualBase && (!(Number(h.basePrice)>0) || adjStale)){
     chain=chain.then(function(){
       return fetchHistory(h.symbol, h.buyDate).then(function(hist){
         if(!hist) return false;
         h.basePrice=hist.price; h.baseCurrency=hist.currency; h.baseDate=hist.date;
+        if(hist.adjPrice>0){ h.baseAdjPrice=hist.adjPrice; h.baseAdjAt=Date.now(); }
         return true;
       });
     });
@@ -792,6 +992,16 @@ function fetchBaseForHolding(h){
       });
     }
     return Number(h.basePrice)>0;
+  });
+}
+/* Units holding bought in USD: store the buy-date USD/ILS rate so the
+   shekel cost (and profit) includes currency movement since purchase. */
+function fetchBuyFxForHolding(h){
+  if(!h || h.mode==='amount' || h.buyCurrency!=='USD' || !h.buyDate ||
+     Number(h.buyFx)>0 || Number(h.costIlsManual)>0) return Promise.resolve(false);
+  return fetchHistory('USDILS=X', h.buyDate).then(function(hist){
+    if(hist && hist.price>0){ h.buyFx=hist.price; return true; }
+    return false;
   });
 }
 function searchSymbols(query){
@@ -825,9 +1035,17 @@ function refreshStockPrices(manual){
     });
   });
   state.stocks.forEach(function(s){
-    if(s.mode==='amount' && (!(Number(s.basePrice)>0) ||
-        (s.baseCurrency==='USD' && !(Number(s.baseFx)>0)))){
-      jobs.push(fetchBaseForHolding(s));
+    if(s.mode==='amount'){
+      var adjStale=!(Number(s.manualBasePrice)>0) &&
+        (!(Number(s.baseAdjPrice)>0) || !s.baseAdjAt ||
+         (Date.now()-s.baseAdjAt)>12*3600*1000);
+      if(!(Number(s.basePrice)>0) || adjStale ||
+          (s.baseCurrency==='USD' && !(Number(s.baseFx)>0))){
+        jobs.push(fetchBaseForHolding(s));
+      }
+    } else if(s.buyCurrency==='USD' && s.buyDate &&
+        !(Number(s.buyFx)>0) && !(Number(s.costIlsManual)>0)){
+      jobs.push(fetchBuyFxForHolding(s));
     }
   });
   if(needFx){
@@ -853,11 +1071,19 @@ function refreshStockPrices(manual){
 function renderStocks(){
   normalizeState();
   var main=$('main');
+  var anyApproxCost=state.stocks.some(function(s){
+    return s.mode!=='amount' && s.buyCurrency==='USD' &&
+      !(Number(s.buyFx)>0) && !(Number(s.costIlsManual)>0);
+  });
   var note='<div class="hint" style="margin-top:12px">המחירים ממקור חיצוני (Yahoo Finance) בעיכוב של כ־15 דקות. '+
     'נשלחים רק סימולי המניות — לא הכמויות ולא שווי האחזקות. '+
-    'עלות קנייה בדולרים מומרת לפי שער הדולר הנוכחי.'+
+    'הרווח מוצג ברוטו, לפני מס.'+
+    (anyApproxCost
+      ? ' עלות קנייה בדולרים בלי תאריך קנייה מומרת לפי שער הדולר הנוכחי כקירוב — '+
+        'הוסיפו תאריך קנייה או עלות בשקלים בעריכת האחזקה לחישוב מדויק.'
+      : ' עלות קנייה בדולרים מומרת לפי שער הדולר ביום הקנייה.')+
     (state.stocks.some(function(s){return s.mode==='amount';})
-      ? ' אחזקה לפי סכום מחושבת בקירוב לפי סימול המעקב ושער המטבע מאז תאריך ההשקעה — '+
+      ? ' אחזקה לפי סכום מחושבת בקירוב לפי סימול המעקב (כולל דיבידנדים כשזמין) ושער המטבע מאז תאריך ההשקעה — '+
         'זה לא שווי רשמי של הקרן; דמי ניהול ועיתוי קנייה יכולים לגרום להפרש קטן.'
       : '')+'</div>';
   if(!state.stocks.length){
@@ -880,28 +1106,36 @@ function renderStocks(){
   var html='<div class="card"><div class="totallabel">סך שווי המניות</div>'+
     '<div class="total">'+money(pf.totalValue)+'</div>';
   if(pf.profit!==null){
-    html+='<div class="conclusion">רווח כולל מול עלות הקנייה: <b class="'+cls(pf.profit)+'">'+
-      signedMoney(pf.profit)+' ('+pct(pf.profitPct)+')</b></div>';
+    html+='<div class="conclusion">רווח כולל מול עלות הקנייה (ברוטו, לפני מס): <b class="'+cls(pf.profit)+'">'+
+      profitHtml(pf.profit,pf.profitPct)+'</b>'+
+      (pf.profit>0
+        ? '<div class="netline" style="text-align:right">שווי מוערך נטו אחרי מס רווחי הון 25%: '+
+          money(pf.netValueAfterTax)+' · אומדן בלבד, לא ייעוץ מס</div>'
+        : '')+'</div>';
   }
   if(pf.dayChange!==null){
     html+='<div class="conclusion">שינוי היום: <b class="'+cls(pf.dayChange)+'">'+
-      arrow(pf.dayChange)+' '+signedMoney(pf.dayChange)+' ('+pct(pf.dayChangePct)+')</b></div>';
+      arrow(pf.dayChange)+' '+profitHtml(pf.dayChange,pf.dayChangePct)+'</b></div>';
   }
   if(pf.missingCount>0){
     html+='<div class="notice">חסר מחיר נוכחי או מחיר בסיס ל־'+pf.missingCount+
       (pf.missingCount===1?' אחזקה':' אחזקות')+' — היא לא נספרת בסך. נסו רענון עם אינטרנט, או הזינו מחיר ידני בעריכת האחזקה.</div>';
   }
+  var stale=lastUpdate && (Date.now()-lastUpdate)>30*60*1000;
   html+='<div class="rowline" style="margin-top:6px">'+
     '<div style="color:var(--muted);font-size:13.5px">'+
+    '<div>'+marketTagsHtml()+'</div>'+
     (stocksFetching?'מעדכן מחירים…':
-      lastUpdate?('עודכן '+timeLabel(lastUpdate)+(stocksFetchFailed?' · העדכון האחרון נכשל, מוצג מחיר אחרון שמור':'')):
+      lastUpdate?((stocksFetchFailed||stale)
+        ? 'אין חיבור כרגע — מוצגים מחירים אחרונים מ־'+timeLabel(lastUpdate)
+        : 'עודכן '+timeLabel(lastUpdate)):
       'עוד לא נטענו מחירים')+
     (fx?'<br>שער דולר: <span class="num">₪'+(Math.round(fx*1000)/1000)+'</span>':'')+
     '</div>'+
     '<button class="smallbtn" onclick="refreshStockPrices(true)">'+REFRESH_ICON+'רענון</button></div></div>';
 
-  var donutRows=pf.rows.filter(function(r){return r.valueIls>0;}).map(function(r){
-    return {amount:r.valueIls, color:stockColor(r.holding.symbol)};
+  var donutRows=pf.groups.filter(function(g){return g.valueIls>0;}).map(function(g){
+    return {amount:g.valueIls, color:stockColor(g.symbol)};
   });
   html+='<div class="card"><div class="rowline"><h2>חלוקת תיק המניות</h2>'+
     '<button class="smallbtn" onclick="openStockForm()">'+ICONS.plus+'מניה</button></div>'+
@@ -909,57 +1143,168 @@ function renderStocks(){
     '<div class="donutcenter"><div class="big">'+money(pf.totalValue)+'</div>'+
     '<div class="small">מניות</div></div></div>';
 
-  pf.rows.forEach(function(r){
+  function purchaseMeta(r){
     var s=r.holding;
-    var title=s.name?esc(s.name):esc(s.symbol);
-    html+='<div class="place"><div class="rowline">'+
-      '<div><span class="dot" style="background:'+stockColor(s.symbol)+'"></span>'+
-      '<span class="name">'+title+'</span> <span style="color:var(--muted);font-size:13.5px" class="num">'+esc(s.symbol)+'</span>'+
-      '<div class="meta">'+
-      (s.mode==='amount'
-        ? 'הושקע '+money(s.amountIls)+(s.buyDate?' ב־'+esc(s.buyDate.split('-').reverse().join('.')):'')+
-          ' · מעקב '+esc(s.symbol)+' מחיר '+nativePriceHtml(r.quote)
-        : '<span class="num">'+(Number(s.quantity)).toLocaleString('he-IL')+'</span> יחידות'+
-          ' · מחיר '+nativePriceHtml(r.quote))+
-      (r.quote&&r.quote.manual?' (ידני)':'')+
-      (r.dayChangePct!==null&&r.dayChangePct!==undefined
-        ? ' · היום <span class="'+cls(r.dayChangePct)+'">'+pct(r.dayChangePct)+'</span>' : '')+
-      (s.mode==='amount'
-        ? (Number(s.basePrice)>0
-            ? '<br>מחיר בסיס '+(s.baseCurrency==='USD'?'$':s.baseCurrency==='ILA'?'אג׳ ':'₪')+fmtPrice(s.basePrice)+
-              (s.baseDate?' ('+esc(s.baseDate.split('-').reverse().join('.'))+')':'')
-            : '<br>מחיר בסיס עוד לא נטען — רענון עם אינטרנט ימשוך אותו')
-        : '<br>קניתי ב־'+(s.buyCurrency==='USD'?'$':'₪')+fmtPrice(s.buyPrice))+
-      (r.profitIls!==null
-        ? ' · רווח <span class="'+cls(r.profitIls)+'">'+signedMoney(r.profitIls)+' ('+pct(r.profitPct)+')</span>'
+    var dateStr=s.buyDate?esc(s.buyDate.split('-').reverse().join('.')):'';
+    if(s.mode==='amount'){
+      return 'השקעה של '+money(s.amountIls)+(dateStr?' מ־'+dateStr:'')+
+        (Number(s.basePrice)>0?'':' · מחיר בסיס עוד לא נטען, רענון עם אינטרנט ימשוך אותו');
+    }
+    return '<span class="num">'+(Number(s.quantity)).toLocaleString('he-IL')+'</span> יחידות'+
+      ' · קניתי ב־'+(s.buyCurrency==='USD'?'$':s.buyCurrency==='ILA'?'אג׳ ':'₪')+fmtPrice(s.buyPrice)+
+      (dateStr?' · '+dateStr:'')+
+      (r.costApprox?' · עלות בקירוב לפי שער נוכחי':'');
+  }
+  function staleLabel(r){
+    if(r.quote&&!r.quote.manual&&r.quote.fetchedAt&&
+       (stocksFetchFailed||(Date.now()-r.quote.fetchedAt)>30*60*1000)){
+      return '<br>מחיר אחרון מ־'+timeLabel(r.quote.fetchedAt);
+    }
+    return '';
+  }
+  pf.groups.forEach(function(g){
+    var title=g.name?esc(g.name):esc(g.symbol);
+    var single=g.count===1;
+    var first=g.rows[0];
+    var investedLine='';
+    if(g.costIls!==null){
+      investedLine=(g.rows.every(function(r){return r.isAmount;})?'הושקע ':'עלות קנייה ')+money(g.costIls);
+    }
+    if(g.profitIls!==null){
+      investedLine+=(investedLine?' · ':'')+
+        '<span class="'+cls(g.profitIls)+'">'+(g.profitIls>=0?'רווח ':'הפסד ')+
+        profitHtml(g.profitIls,g.profitPct)+'</span>';
+    }
+    var meta='';
+    if(single){
+      meta=purchaseMeta(first)+' · מחיר '+nativePriceHtml(first.quote)+
+        (first.quote&&first.quote.manual?' (ידני)':'');
+    } else {
+      meta=g.count+' קניות'+
+        (g.allUnits&&g.quantity!==null
+          ? ' · <span class="num">'+g.quantity.toLocaleString('he-IL')+'</span> יחידות'
+          : '')+
+        (g.avgBuyPrice!==null
+          ? ' · מחיר קנייה ממוצע '+(g.avgBuyCurrency==='USD'?'$':g.avgBuyCurrency==='ILA'?'אג׳ ':'₪')+fmtPrice(g.avgBuyPrice)
+          : '')+
+        ' · מחיר '+nativePriceHtml(g.quote)+
+        (g.quote&&g.quote.manual?' (ידני)':'');
+    }
+    if(g.dayChangePct!==null&&g.dayChangePct!==undefined){
+      meta+=' · היום <span class="'+cls(g.dayChangePct)+'">'+pct(g.dayChangePct)+'</span>';
+    }
+    meta+=staleLabel(first);
+    var clickAttr=single
+      ? ' onclick="openStockForm('+first.holding.id+')"'
+      : ' onclick="toggleGroup(\''+g.symbol+'\')"';
+    html+='<div class="place stockrow"'+clickAttr+'><div class="rowline">'+
+      '<div><span class="dot" style="background:'+stockColor(g.symbol)+'"></span>'+
+      '<span class="name">'+title+'</span> <span style="color:var(--muted);font-size:13.5px" class="num">'+esc(g.symbol)+'</span>'+
+      (single?'':'<span class="chev">'+CHEV_ICON+'</span>')+
+      (investedLine?'<div class="investline">'+investedLine+'</div>':'')+
+      '<div class="meta">'+meta+'</div></div>'+
+      '<div class="stockside"><div class="stockvalue">'+(g.valueIls!==null?money(g.valueIls):'—')+'</div>'+
+      (g.valueIls!==null&&pf.totalValue>0
+        ? '<div class="meta"><span class="num">'+(Math.round(g.valueIls/pf.totalValue*1000)/10)+'%</span> מהתיק</div>' : '')+
+      (single
+        ? '<div class="stockactions">'+
+          '<button class="editbtn" aria-label="עריכה" onclick="event.stopPropagation();openStockForm('+first.holding.id+')">'+ICONS.pencil+'</button>'+
+          '<button class="delbtn" aria-label="מחיקה" onclick="event.stopPropagation();confirmDeleteStock('+first.holding.id+')">'+ICONS.trash+'</button></div>'
         : '')+
-      (r.quote&&!r.quote.manual&&r.quote.fetchedAt&&stocksFetchFailed
-        ? '<br>מחיר אחרון מ־'+timeLabel(r.quote.fetchedAt) : '')+
-      '</div></div>'+
-      '<div class="amount">'+(r.valueIls!==null?money(r.valueIls)+
-        '<div class="meta">'+(pf.totalValue>0?Math.round(r.valueIls/pf.totalValue*1000)/10:0)+'%</div>':'—')+
-      '</div></div>'+
-      '<div class="iconbtns"><button class="editbtn" onclick="openStockForm('+s.id+')">'+ICONS.pencil+'עריכה</button>'+
-      '<button class="delbtn" onclick="confirmDeleteStock('+s.id+')">'+ICONS.trash+'מחיקה</button></div></div>';
+      '</div></div>';
+    if(!single && expandedGroups[g.symbol]){
+      html+='<div class="groupdetail">';
+      g.rows.forEach(function(r){
+        var s=r.holding;
+        html+='<div class="purchaserow" onclick="event.stopPropagation();openStockForm('+s.id+')">'+
+          '<div><div>'+purchaseMeta(r)+'</div>'+
+          '<div class="pmeta">'+(r.profitIls!==null
+            ? '<span class="'+cls(r.profitIls)+'">'+(r.profitIls>=0?'רווח ':'הפסד ')+profitHtml(r.profitIls,r.profitPct)+'</span>'
+            : 'אין מחיר')+'</div></div>'+
+          '<div class="stockside"><div style="font-weight:700">'+(r.valueIls!==null?money(r.valueIls):'—')+'</div>'+
+          '<div class="stockactions">'+
+          '<button class="editbtn" aria-label="עריכה" onclick="event.stopPropagation();openStockForm('+s.id+')">'+ICONS.pencil+'</button>'+
+          '<button class="delbtn" aria-label="מחיקה" onclick="event.stopPropagation();confirmDeleteStock('+s.id+')">'+ICONS.trash+'</button></div>'+
+          '</div></div>';
+      });
+      html+='</div>';
+    }
+    html+='</div>';
   });
   html+='</div>'+note;
   main.innerHTML=html;
 }
 
-var stkMode='units';
+var stkMode='amount';
+var stkEditing=null;
 var stkSearchTimer=null;
 var stkSearchSeq=0;
+var stkLiveSeq=0;
+var stkLiveTimer=null;
+var stkBaseCache={};
+function markQuickChips(){
+  var sym=L.normalizeSymbol($('stkSymbol')?$('stkSymbol').value:'');
+  document.querySelectorAll('.quickchip').forEach(function(c){
+    c.classList.toggle('active', c.getAttribute('data-sym')===sym);
+  });
+}
+function defaultBuyCurrencyFor(symbol){
+  var sel=$('stkBuyCurrency');
+  if(sel && L.isIsraeliSymbol(symbol) && sel.value==='USD') sel.value='ILS';
+}
+function pickQuickSymbol(sym, name){
+  $('stkSymbol').value=sym;
+  $('stkName').value=name;
+  defaultBuyCurrencyFor(sym);
+  hideSymList();
+  markQuickChips();
+  checkStockSymbol();
+  updateStockLive();
+}
 function setStockMode(mode){
   stkMode=mode;
   $('stkModeUnits').classList.toggle('active', mode==='units');
   $('stkModeAmount').classList.toggle('active', mode==='amount');
   $('stkUnitsBlock').style.display = mode==='units' ? '' : 'none';
   $('stkAmountBlock').style.display = mode==='amount' ? '' : 'none';
-  $('stkSymbolLabel').textContent = mode==='amount' ? 'סימול מעקב' : 'סימול מניה';
+  $('stkBaseAdv').style.display = mode==='amount' ? '' : 'none';
+  if($('stkUnitsAdv')) $('stkUnitsAdv').style.display = mode==='units' ? '' : 'none';
+  $('stkSymbolLabel').textContent = mode==='amount' ? 'במה השקעת?' : 'איזו מניה קנית?';
+  $('stkModeHelp').textContent = mode==='amount'
+    ? 'השווי מחושב לפי המדד ושער הדולר מאז תאריך ההשקעה.'
+    : 'השווי היום מחושב לפי המחיר הנוכחי, בעיכוב של כ־15 דקות.';
   if(mode==='amount'){
     if(!$('stkSymbol').value.trim()) $('stkSymbol').value='SPY';
-    if(!$('stkName').value.trim()) $('stkName').value='קרן S&P 500';
+    if(!$('stkName').value.trim() && L.normalizeSymbol($('stkSymbol').value)==='SPY')
+      $('stkName').value='קרן S&P 500';
   }
+  markQuickChips();
+  updateStockLive();
+}
+var stkSplitArmed=false;
+function confirmSplit(){
+  var ratio=L.parseSplitRatio($('stkSplitRatio').value);
+  var qty=stkNum('stkQty'), buyPrice=stkNum('stkBuyPrice');
+  var hint=$('stkSplitHint'), btn=$('stkSplitBtn');
+  if(!ratio){ toast('יחס פיצול לא תקין — למשל 10:1'); return; }
+  if(!(qty>0)){ toast('צריך כמות יחידות לפני פיצול'); return; }
+  var out=L.applySplit(qty, buyPrice||0, ratio);
+  if(!stkSplitArmed){
+    stkSplitArmed=true;
+    btn.textContent='אישור פיצול';
+    btn.classList.add('danger');
+    hint.textContent='אחרי הפיצול: '+out.quantity.toLocaleString('he-IL')+' יחידות, '+
+      'מחיר קנייה '+out.buyPrice.toLocaleString('he-IL')+' ליחידה. לחצו שוב לאישור, ואז שמרו.';
+    return;
+  }
+  $('stkQty').value=out.quantity;
+  if(buyPrice!==null) $('stkBuyPrice').value=out.buyPrice;
+  stkSplitArmed=false;
+  btn.textContent='ביצוע פיצול';
+  btn.classList.remove('danger');
+  hint.textContent='הפיצול הוחל על הטופס — לחצו שמירה כדי לשמור.';
+  toast('הפיצול הוחל, שמרו את האחזקה');
+  updateStockLive();
 }
 function setSymStatus(text, kind){
   var el=$('stkSymStatus');
@@ -967,28 +1312,40 @@ function setSymStatus(text, kind){
   el.textContent=text||'';
   el.className='symstatus'+(kind?' '+kind:'');
 }
+function setSymbolSearchActive(active){
+  var box=$('modalBox');
+  if(box) box.classList.toggle('searching', !!active);
+}
 function hideSymList(){
   var el=$('stkSymList');
   if(el){ el.classList.remove('open'); el.innerHTML=''; }
+  setSymbolSearchActive(false);
 }
 function onSymbolInput(){
   var q=$('stkSymbol').value.trim();
   setSymStatus('');
+  markQuickChips();
+  updateStockLive();
   if(stkSearchTimer) clearTimeout(stkSearchTimer);
   if(q.length<2){ hideSymList(); return; }
+  /* Active search: save/cancel bar steps aside until pick/clear/blur. */
+  setSymbolSearchActive(true);
+  scrollFieldIntoView($('stkSymbol'), true);
   var seq=++stkSearchSeq;
   stkSearchTimer=setTimeout(function(){
     searchSymbols(q).then(function(results){
       if(seq!==stkSearchSeq || !$('stkSymList')) return;
       if($('stkSymbol').value.trim()!==q) return;
       if(results===null){
-        hideSymList();
-        setSymStatus('החיפוש לא זמין כרגע (אין רשת?) — אפשר להזין סימול ידנית, למשל NVDA או TEVA.TA, ולבדוק אותו בכפתור הבדיקה.','warn');
+        var el0=$('stkSymList');
+        if(el0){ el0.classList.remove('open'); el0.innerHTML=''; }
+        setSymStatus('החיפוש לא זמין כרגע (אין רשת?) — אפשר להזין סימול ידנית, למשל NVDA או TEVA.TA.','warn');
         return;
       }
       if(!results.length){
-        hideSymList();
-        setSymStatus('לא נמצאו אפשרויות ל״'+q+'״. נסו שם באנגלית או סימול, למשל NVDA, TEVA.TA, SPY — או הזינו סימול ידנית.','warn');
+        var el1=$('stkSymList');
+        if(el1){ el1.classList.remove('open'); el1.innerHTML=''; }
+        setSymStatus('לא נמצאו אפשרויות ל״'+q+'״. נסו שם באנגלית או סימול, למשל NVDA, TEVA.TA, SPY.','warn');
         return;
       }
       var list=$('stkSymList');
@@ -999,13 +1356,20 @@ function onSymbolInput(){
           '<span class="smeta">'+esc(r.exchange)+'</span></button>';
       }).join('');
       list.classList.add('open');
+      setSymbolSearchActive(true);
+      scrollFieldIntoView($('stkSymbol'), true);
       list.querySelectorAll('.symopt').forEach(function(btn){
+        /* Keep focus in the field so the layout does not shift mid-tap. */
+        btn.addEventListener('mousedown', function(e){ e.preventDefault(); });
         btn.addEventListener('click', function(){
           $('stkSymbol').value=btn.getAttribute('data-sym');
           var nm=btn.getAttribute('data-name');
           if(nm) $('stkName').value=nm;
+          defaultBuyCurrencyFor(btn.getAttribute('data-sym'));
           hideSymList();
+          markQuickChips();
           checkStockSymbol();
+          updateStockLive();
         });
       });
     });
@@ -1021,69 +1385,291 @@ function checkStockSymbol(){
   setSymStatus('בודק את '+symbol+'…');
   fetchQuote(symbol).then(function(q){
     if(!$('stkSymStatus')) return;
+    if(L.normalizeSymbol($('stkSymbol').value)!==symbol) return;
     if(q){
       normalizeState();
       state.stockPrices[symbol]=q;
       saveState();
       setSymStatus('נמצא: '+(q.name?q.name+' · ':'')+'מחיר '+nativePriceHtml(q).replace(/<[^>]+>/g,'')+
         ' (עיכוב כ־15 דקות). הסימול עובד.','ok');
+      updateStockLive(true);
     } else {
-      setSymStatus('לא נמצא מחיר ל־'+symbol+' — בדקו את הסימול, או שמרו בכל זאת והזינו מחיר ידני.','warn');
+      setSymStatus('לא נמצא מחיר ל־'+symbol+' — בדקו את הסימול, או שמרו בכל זאת והזינו מחיר ידני באפשרויות נוספות.','warn');
     }
   });
+}
+/* Live preview inside the form: current value + profit before saving. */
+function stkNum(id){
+  var e=$(id);
+  if(!e || e.value.trim()==='') return null;
+  var n=Number(e.value);
+  return isNaN(n)?null:n;
+}
+function renderLiveMissing(missing){
+  var el=$('stkLive');
+  if(!el) return;
+  el.innerHTML='<div class="livetitle">שווה היום בערך</div>'+
+    '<div class="livemissing">כדי לראות את השווי חסר: '+missing.join(' · ')+'</div>'+
+    (stkMode==='amount'?'<div class="livenote">חישוב מקורב — לא שווי רשמי של הקרן.</div>':'');
+}
+function renderLiveMessage(msg){
+  var el=$('stkLive');
+  if(!el) return;
+  el.innerHTML='<div class="livetitle">שווה היום בערך</div>'+
+    '<div class="livemissing">'+esc(msg)+'</div>'+
+    (stkMode==='amount'?'<div class="livenote">חישוב מקורב — לא שווי רשמי של הקרן.</div>':'');
+}
+function updateStockLive(immediate){
+  if(!$('stkLive')) return;
+  var seq=++stkLiveSeq;
+  var symbol=L.normalizeSymbol($('stkSymbol').value);
+  var symbolOk=/^[A-Z0-9.\-^=]{1,15}$/.test(symbol);
+  var missing=[];
+  if(stkMode==='amount'){
+    if(!symbolOk) missing.push('במה השקעת');
+    if(!(stkNum('stkAmount')>0)) missing.push('כמה השקעת');
+    if(!$('stkInvestDate').value) missing.push('מתי השקעת');
+  } else {
+    if(!symbolOk) missing.push('איזו מניה');
+    if(!(stkNum('stkQty')>0)) missing.push('כמות יחידות');
+    if(stkNum('stkBuyPrice')===null || stkNum('stkBuyPrice')<0) missing.push('מחיר קנייה');
+  }
+  if(missing.length){ renderLiveMissing(missing); return; }
+  if(stkLiveTimer) clearTimeout(stkLiveTimer);
+  var run=function(){ computeStockLive(seq, symbol); };
+  if(immediate) run();
+  else {
+    renderLiveMessage('מחשב…');
+    stkLiveTimer=setTimeout(run, 450);
+  }
+}
+function computeStockLive(seq, symbol){
+  normalizeState();
+  var manualPrice=stkNum('stkManualPrice');
+  var jobs=[];
+  if(!(manualPrice>0) && !state.stockPrices[symbol]){
+    jobs.push(fetchQuote(symbol).then(function(q){
+      if(q) state.stockPrices[symbol]=q;
+    }));
+  }
+  if(!state.fxUsdIls){
+    jobs.push(fetchQuote('USDILS=X').then(function(q){
+      if(q && q.price>0) state.fxUsdIls={rate:q.price, at:Date.now()};
+    }));
+  }
+  Promise.all(jobs).then(function(){
+    if(jobs.length) saveState();
+    if(seq!==stkLiveSeq || !$('stkLive')) return;
+    var fx=state.fxUsdIls?state.fxUsdIls.rate:null;
+    var temp={
+      symbol:symbol, mode:stkMode,
+      manualPrice:(manualPrice>0?manualPrice:null),
+      manualCurrency:(manualPrice>0?$('stkManualCurrency').value:null)
+    };
+    if(stkMode==='units'){
+      temp.quantity=stkNum('stkQty');
+      temp.buyPrice=stkNum('stkBuyPrice');
+      temp.buyCurrency=$('stkBuyCurrency').value;
+      temp.buyDate=$('stkBuyDate').value||'';
+      var costIls=stkNum('stkCostIls');
+      temp.costIlsManual=(costIls>0?costIls:null);
+      if(temp.buyCurrency==='USD' && temp.buyDate && !temp.costIlsManual){
+        if(stkEditing && stkEditing.symbol===symbol &&
+           stkEditing.buyDate===temp.buyDate && Number(stkEditing.buyFx)>0){
+          temp.buyFx=stkEditing.buyFx;
+          showLiveResult(seq, temp, fx);
+          return;
+        }
+        var fxKey='BUYFX|'+temp.buyDate;
+        if(stkBaseCache[fxKey] && stkBaseCache[fxKey].fxRate){
+          temp.buyFx=stkBaseCache[fxKey].fxRate;
+          showLiveResult(seq, temp, fx);
+          return;
+        }
+        fetchHistory('USDILS=X', temp.buyDate).then(function(hist){
+          if(seq!==stkLiveSeq || !$('stkLive')) return;
+          if(hist && hist.price>0){
+            stkBaseCache[fxKey]={fxRate:hist.price};
+            temp.buyFx=hist.price;
+          }
+          showLiveResult(seq, temp, fx);
+        });
+        return;
+      }
+      showLiveResult(seq, temp, fx);
+      return;
+    }
+    temp.amountIls=stkNum('stkAmount');
+    temp.buyDate=$('stkInvestDate').value;
+    resolveLiveBase(temp).then(function(base){
+      if(seq!==stkLiveSeq || !$('stkLive')) return;
+      if(!base){
+        renderLiveMessage('לא הצלחנו למשוך מחיר מתאריך ההשקעה — בדקו חיבור לאינטרנט, או הזינו מחיר בסיס באפשרויות נוספות.');
+        return;
+      }
+      temp.basePrice=base.basePrice; temp.baseAdjPrice=base.baseAdjPrice;
+      temp.baseCurrency=base.baseCurrency;
+      temp.baseFx=base.baseFx; temp.baseDate=base.baseDate;
+      showLiveResult(seq, temp, fx);
+    });
+  });
+}
+function resolveLiveBase(temp){
+  var manualBase=stkNum('stkManualBase');
+  var date=temp.buyDate, symbol=temp.symbol;
+  function withFx(basePrice, baseAdjPrice, baseCurrency, baseDate, knownFx){
+    function done(fxRate){
+      return {basePrice:basePrice, baseAdjPrice:baseAdjPrice||null,
+        baseCurrency:baseCurrency, baseFx:fxRate, baseDate:baseDate};
+    }
+    if(baseCurrency!=='USD') return Promise.resolve(done(null));
+    if(Number(knownFx)>0) return Promise.resolve(done(Number(knownFx)));
+    var key='BUYFX|'+date;
+    if(stkBaseCache[key] && stkBaseCache[key].fxRate){
+      return Promise.resolve(done(stkBaseCache[key].fxRate));
+    }
+    return fetchHistory('USDILS=X', date).then(function(hist){
+      if(!hist || !(hist.price>0)) return null;
+      stkBaseCache[key]={fxRate:hist.price};
+      return done(hist.price);
+    });
+  }
+  if(manualBase>0){
+    return withFx(manualBase, null, $('stkManualBaseCurrency').value, date,
+      (stkEditing && stkEditing.symbol===symbol && stkEditing.buyDate===date)?stkEditing.baseFx:null);
+  }
+  if(stkEditing && stkEditing.mode==='amount' && stkEditing.symbol===symbol &&
+     stkEditing.buyDate===date && Number(stkEditing.basePrice)>0 &&
+     !(stkEditing.manualBasePrice>0)){
+    return withFx(stkEditing.basePrice, stkEditing.baseAdjPrice||null,
+      stkEditing.baseCurrency||'USD', stkEditing.baseDate||date, stkEditing.baseFx);
+  }
+  var key=symbol+'|'+date;
+  if(stkBaseCache[key]) return Promise.resolve(stkBaseCache[key]);
+  return fetchHistory(symbol, date).then(function(hist){
+    if(!hist || !(hist.price>0)) return null;
+    return withFx(hist.price, hist.adjPrice, hist.currency, hist.date, null).then(function(out){
+      if(out) stkBaseCache[key]=out;
+      return out;
+    });
+  });
+}
+function showLiveResult(seq, temp, fx){
+  if(seq!==stkLiveSeq || !$('stkLive')) return;
+  var r=L.holdingCalc(temp, state.stockPrices, fx);
+  if(r.valueIls===null){
+    renderLiveMessage('המחיר הנוכחי לא זמין כרגע — בדקו חיבור לאינטרנט, או הזינו מחיר ידני באפשרויות נוספות.');
+    return;
+  }
+  $('stkLive').innerHTML='<div class="livetitle">שווה היום בערך</div>'+
+    '<div class="liveval">'+money(r.valueIls)+'</div>'+
+    (r.profitIls!==null
+      ? '<div class="liveprofit '+(r.profitIls>=0?'pos':'neg')+'">'+
+        (r.profitIls>=0?'רווח ':'הפסד ')+profitHtml(r.profitIls,r.profitPct)+
+        ' <span style="color:var(--muted);font-size:13px">ברוטו, לפני מס</span></div>'
+      : '')+
+    (stkMode==='amount'?'<div class="livenote">חישוב מקורב — לא שווי רשמי של הקרן.</div>':'');
 }
 function openStockForm(stockId){
   normalizeState();
   var s=stockId?state.stocks.filter(function(x){return x.id===stockId;})[0]:null;
-  stkMode=(s&&s.mode==='amount')?'amount':'units';
-  openModal('<h2>'+(s?'עריכת אחזקה':'הוספת אחזקה')+'</h2>'+
-    '<div class="toggle"><button type="button" id="stkModeUnits" onclick="setStockMode(\'units\')">לפי כמות יחידות</button>'+
-    '<button type="button" id="stkModeAmount" onclick="setStockMode(\'amount\')">לפי סכום שהושקע</button></div>'+
-    '<label class="f" id="stkSymbolLabel">סימול מניה</label>'+
-    '<input id="stkSymbol" dir="ltr" style="text-align:left" autocomplete="off" value="'+esc(s?s.symbol:'')+'" placeholder="חפשו שם או סימול, למשל NVDA">'+
+  stkEditing=s;
+  stkMode=s ? (s.mode==='amount'?'amount':'units') : 'amount';
+  openModal(
+    '<div class="stockhead"><h2>'+(s?'עריכת אחזקה':'הוספת אחזקה')+'</h2>'+
+    '<div class="modetoggle">'+
+    '<button type="button" id="stkModeAmount" onclick="setStockMode(\'amount\')">השקעתי סכום</button>'+
+    '<button type="button" id="stkModeUnits" onclick="setStockMode(\'units\')">קניתי יחידות</button>'+
+    '</div></div>'+
+    '<div class="stockbody">'+
+    '<label class="f" id="stkSymbolLabel">במה השקעת?</label>'+
+    '<div class="quickchips">'+
+    '<button type="button" class="quickchip" data-sym="SPY" onclick="pickQuickSymbol(\'SPY\',\'קרן S&P 500\')">S&amp;P 500</button>'+
+    '<button type="button" class="quickchip" data-sym="QQQ" onclick="pickQuickSymbol(\'QQQ\',\'קרן נאסד&quot;ק 100\')">נאסד״ק 100</button>'+
+    '<button type="button" class="quickchip" data-sym="NVDA" onclick="pickQuickSymbol(\'NVDA\',\'אנבידיה\')">אנבידיה</button>'+
+    '<button type="button" class="quickchip" data-sym="TSLA" onclick="pickQuickSymbol(\'TSLA\',\'טסלה\')">טסלה</button>'+
+    '</div>'+
+    '<input id="stkSymbol" dir="ltr" style="text-align:left" autocomplete="off" value="'+esc(s?s.symbol:'')+'" placeholder="חפשו שם או סימול, למשל NVDA או TEVA.TA">'+
     '<div class="symlist" id="stkSymList"></div>'+
     '<div class="symstatus" id="stkSymStatus"></div>'+
-    '<div style="margin-top:8px"><button type="button" class="smallbtn" onclick="checkStockSymbol()">בדיקת סימול</button></div>'+
-    '<div class="formhint">התחילו להקליד ובחרו מהאפשרויות, כדי לוודא שהסימול נכון. '+
-    'אמריקאיות: NVDA, TSLA, AAPL. ישראליות עם סיומת .TA, למשל TEVA.TA (טבע). '+
-    'לפי סכום: סימול המעקב הוא המדד/קרן שלפיהם מחושב השווי — ל־S&amp;P 500 ברירת המחדל SPY.</div>'+
-    '<label class="f">שם לתצוגה — לא חובה</label>'+
-    '<input id="stkName" value="'+esc(s?s.name||'':'')+'" placeholder="למשל: אנבידיה">'+
+    '<div id="stkAmountBlock">'+
+    '<label class="f">כמה השקעת? (₪)</label>'+
+    '<input id="stkAmount" class="biginput" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.amountIls!=null?s.amountIls:'')+'" placeholder="למשל 50000">'+
+    '<label class="f">מתי השקעת?</label>'+
+    '<input id="stkInvestDate" type="date" value="'+esc(s&&s.mode==='amount'?s.buyDate||'':'')+'">'+
+    '</div>'+
     '<div id="stkUnitsBlock">'+
     '<div class="grid2"><div><label class="f">כמות יחידות</label>'+
     '<input id="stkQty" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.quantity!=null?s.quantity:'')+'" placeholder="למשל 30"></div>'+
     '<div><label class="f">מחיר קנייה ליחידה</label>'+
     '<input id="stkBuyPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.buyPrice!=null?s.buyPrice:'')+'" placeholder="למשל 120"></div></div>'+
     '<div class="grid2"><div><label class="f">מטבע קנייה</label><select id="stkBuyCurrency">'+
-    '<option value="USD"'+(s&&s.buyCurrency==='USD'?' selected':'')+'>דולר $</option>'+
-    '<option value="ILS"'+(s&&s.buyCurrency==='ILS'?' selected':'')+'>שקל ₪</option></select></div>'+
+    '<option value="USD"'+(!s||s.buyCurrency==='USD'?' selected':'')+'>דולר $</option>'+
+    '<option value="ILS"'+(s&&s.buyCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
+    '<option value="ILA"'+(s&&s.buyCurrency==='ILA'?' selected':'')+'>אגורות (ת״א)</option></select></div>'+
     '<div><label class="f">תאריך קנייה — לא חובה</label>'+
     '<input id="stkBuyDate" type="date" value="'+esc(s&&s.mode!=='amount'?s.buyDate||'':'')+'"></div></div>'+
     '</div>'+
-    '<div id="stkAmountBlock">'+
-    '<div class="grid2"><div><label class="f">סכום שהושקע (₪)</label>'+
-    '<input id="stkAmount" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.amountIls!=null?s.amountIls:'')+'" placeholder="למשל 50000"></div>'+
-    '<div><label class="f">תאריך השקעה</label>'+
-    '<input id="stkInvestDate" type="date" value="'+esc(s&&s.mode==='amount'?s.buyDate||'':'')+'"></div></div>'+
+    '<div class="modehelp" id="stkModeHelp"></div>'+
+    '<div class="livebox" id="stkLive"></div>'+
+    '<details class="advanced"><summary>אפשרויות נוספות</summary>'+
+    '<label class="f">שם לתצוגה — לא חובה</label>'+
+    '<input id="stkName" value="'+esc(s?s.name||'':'')+'" placeholder="למשל: אנבידיה">'+
+    '<div id="stkBaseAdv">'+
     '<div class="grid2"><div><label class="f">מחיר יחידה בקנייה — לא חובה</label>'+
     '<input id="stkManualBase" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.manualBasePrice!=null?s.manualBasePrice:'')+'" placeholder="רק אם אתם יודעים"></div>'+
     '<div><label class="f">מטבע מחיר הבסיס</label><select id="stkManualBaseCurrency">'+
     '<option value="USD"'+(s&&s.manualBaseCurrency==='USD'?' selected':'')+'>דולר $</option>'+
     '<option value="ILS"'+(s&&s.manualBaseCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
     '<option value="ILA"'+(s&&s.manualBaseCurrency==='ILA'?' selected':'')+'>אגורות</option></select></div></div>'+
-    '<div class="formhint">השווי מחושב בקירוב: הסכום כפול שינוי סימול המעקב ושער הדולר מאז תאריך ההשקעה. '+
-    'זה לא שווי רשמי של הקרן — דמי ניהול ועיתוי קנייה יכולים לגרום להפרש קטן. '+
-    'הפקדה נוספת? רשמו אותה כאחזקה נפרדת באותו שם, עם התאריך שלה.</div>'+
+    '<div class="formhint">הפקדה נוספת? רשמו אותה כאחזקה נפרדת באותו שם, עם התאריך שלה — במסך המניות הן יוצגו מאוחדות.</div>'+
+    '</div>'+
+    '<div id="stkUnitsAdv">'+
+    '<label class="f">עלות כוללת בשקלים — לא חובה</label>'+
+    '<input id="stkCostIls" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.costIlsManual!=null?s.costIlsManual:'')+'" placeholder="אם ידוע כמה שילמתם בסך הכול">'+
+    '<div class="formhint">אם לא ממלאים, העלות מחושבת ממחיר הקנייה — בדולרים לפי שער הדולר ביום הקנייה (אם יש תאריך).</div>'+
+    (s&&s.mode!=='amount'
+      ? '<label class="f">פיצול מניה (Split)</label>'+
+        '<div class="grid2"><input id="stkSplitRatio" dir="ltr" style="text-align:left" placeholder="למשל 10:1">'+
+        '<button type="button" class="ghost" id="stkSplitBtn" onclick="confirmSplit()">ביצוע פיצול</button></div>'+
+        '<div class="formhint" id="stkSplitHint">מכפיל את הכמות ומחלק את מחיר הקנייה לפי היחס. השווי הכולל לא משתנה.</div>'
+      : '')+
     '</div>'+
     '<div class="grid2"><div><label class="f">מחיר ידני נוכחי — לא חובה</label>'+
     '<input id="stkManualPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.manualPrice!=null?s.manualPrice:'')+'" placeholder="רק אם אין מחיר אוטומטי"></div>'+
     '<div><label class="f">מטבע מחיר ידני</label><select id="stkManualCurrency">'+
     '<option value="ILS"'+(s&&s.manualCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
     '<option value="USD"'+(s&&s.manualCurrency==='USD'?' selected':'')+'>דולר $</option></select></div></div>'+
-    '<div class="formhint">מחיר ידני גובר על המחיר האוטומטי. למניה ישראלית הזינו מחיר בשקלים (לא באגורות). מחקו את השדה כדי לחזור למחיר אוטומטי.</div>'+
-    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
-    '<button class="primary" onclick="saveStock('+(s?s.id:'null')+')">שמירה</button></div>');
+    '<div class="formhint">מחיר ידני גובר על האוטומטי. למניה ישראלית הזינו שקלים, לא אגורות.</div>'+
+    '</details>'+
+    '</div>'+
+    '<div class="stockfoot"><div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="primary" onclick="saveStock('+(s?s.id:'null')+')">שמירה</button></div></div>',
+    'stockmodal');
   $('stkSymbol').addEventListener('input', onSymbolInput);
+  $('stkSymbol').addEventListener('blur', function(){
+    setTimeout(function(){
+      if(!$('stkSymbol') || document.activeElement===$('stkSymbol')) return;
+      if(/^[A-Za-z0-9.\-^=]{1,15}$/.test($('stkSymbol').value.trim())) checkStockSymbol();
+      else hideSymList();
+    }, 180);
+  });
+  ['stkAmount','stkInvestDate','stkQty','stkBuyPrice','stkBuyCurrency','stkBuyDate',
+   'stkManualPrice','stkManualCurrency','stkManualBase','stkManualBaseCurrency','stkCostIls']
+   .forEach(function(id){
+     var el=$(id);
+     if(!el) return;
+     el.addEventListener('input', function(){ updateStockLive(); });
+     el.addEventListener('change', function(){ updateStockLive(); });
+   });
+  stkSplitArmed=false;
+  if($('stkSplitRatio')){
+    $('stkSplitRatio').addEventListener('input', function(){
+      stkSplitArmed=false;
+      if($('stkSplitBtn')){ $('stkSplitBtn').textContent='ביצוע פיצול';
+        $('stkSplitBtn').classList.remove('danger'); }
+    });
+  }
   setStockMode(stkMode);
 }
 function saveStock(stockId){
@@ -1097,7 +1683,9 @@ function saveStock(stockId){
     id:stockId||state.stocks.reduce(function(m,x){return Math.max(m,x.id);},0)+1,
     symbol:symbol, name:$('stkName').value.trim(), mode:stkMode,
     quantity:null, amountIls:null, buyPrice:null, buyCurrency:'ILS', buyDate:'',
-    basePrice:null, baseCurrency:null, baseFx:null, baseDate:'',
+    buyFx:null, costIlsManual:null,
+    basePrice:null, baseAdjPrice:null, baseAdjAt:null,
+    baseCurrency:null, baseFx:null, baseDate:'',
     manualBasePrice:null, manualBaseCurrency:null,
     manualPrice:manualPrice,
     manualCurrency:manualPrice!==null?$('stkManualCurrency').value:null
@@ -1110,6 +1698,16 @@ function saveStock(stockId){
     rec.quantity=qty; rec.buyPrice=buyPrice;
     rec.buyCurrency=$('stkBuyCurrency').value;
     rec.buyDate=$('stkBuyDate').value||'';
+    var costIlsRaw=$('stkCostIls').value.trim();
+    var costIls=costIlsRaw===''?null:Number(costIlsRaw);
+    if(costIls!==null&&(!(costIls>0))){ toast('עלות בשקלים לא תקינה'); return; }
+    rec.costIlsManual=costIls;
+    /* Keep an already-fetched buy-date FX rate when nothing relevant changed. */
+    if(existing && existing.mode!=='amount' && existing.symbol===symbol &&
+       existing.buyDate===rec.buyDate && rec.buyCurrency==='USD' &&
+       Number(existing.buyFx)>0){
+      rec.buyFx=existing.buyFx;
+    }
   } else {
     var amount=Number($('stkAmount').value);
     var investDate=$('stkInvestDate').value||'';
@@ -1133,6 +1731,8 @@ function saveStock(stockId){
        (existing.manualBasePrice||null)===(manualBase||null) &&
        Number(existing.basePrice)>0){
       rec.basePrice=existing.basePrice; rec.baseCurrency=existing.baseCurrency;
+      rec.baseAdjPrice=existing.baseAdjPrice||null;
+      rec.baseAdjAt=existing.baseAdjAt||null;
       rec.baseFx=existing.baseFx; rec.baseDate=existing.baseDate;
     }
   }
