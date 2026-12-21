@@ -977,8 +977,21 @@ $('nextPeriodBtn').addEventListener('click', function(){
   setPeriod(L.keyToPeriod(L.periodKey(selPeriod.year,selPeriod.quarter)+1));
 });
 if('serviceWorker' in navigator){
+  /* עדכון גרסה: בודקים עדכון בכל פתיחה, וכשגרסה חדשה משתלטת מרעננים פעם אחת.
+     בפתיחה ראשונה (אין controller קודם) לא מרעננים. */
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!hadController) return;
+    try{
+      if(sessionStorage.getItem('sw-reloaded')) return;
+      sessionStorage.setItem('sw-reloaded','1');
+    }catch(e){}
+    window.location.reload();
+  });
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      if(reg && reg.update) reg.update().catch(function(){});
+    }).catch(function(){});
   });
 }
 if(navigator.storage && navigator.storage.persist){
