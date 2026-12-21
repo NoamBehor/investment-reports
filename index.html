@@ -100,6 +100,13 @@
     padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
   .notice{background:#fff7e8;border:1px solid #f3ddba;border-radius:12px;
     padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .insight{padding:10px 2px;border-bottom:1px solid var(--line);font-size:15.5px}
+  .insight:last-child{border-bottom:none;padding-bottom:2px}
+  .insight b{color:var(--navy)}
+  .insight b.pos{color:var(--green)} .insight b.neg{color:var(--red)}
+  .insight .insightnote{color:var(--muted);font-size:13.5px;margin-top:3px}
+  .insight.warn{background:#fff7e8;border:1px solid #f3ddba;border-radius:12px;
+    padding:10px 12px;margin-top:8px}
   .empty{text-align:center;color:var(--muted);padding:26px 16px}
   .empty .big{font-size:19px;color:var(--navy);font-weight:800;margin-bottom:6px}
   .empty .upicon{width:52px;height:52px;border-radius:999px;background:var(--chip);
@@ -447,6 +454,42 @@ function stepOverviewPeriod(dir){
   if(next){ selPeriod=next; render(); }
 }
 
+/* Insights card (after the places list, before backup): cumulative net
+   deposits vs profit, best/worst quarter, concentration, missing latest
+   report. Hidden entirely when there are no reports yet. */
+function insightsHtml(){
+  var ins = L.insights(state.reports, state.places);
+  if(!ins) return '';
+  function qlabel(p){ return 'רבעון '+p.quarter+' · '+p.year; }
+  var lines = [];
+  if(ins.invested !== null){
+    lines.push('<div class="insight">הפקדות נטו מצטברות <b>'+money(ins.invested)+'</b> מול שווי נוכחי <b>'+money(ins.investedValue)+'</b> ('+qlabel(ins.latest)+') — '+
+      (ins.profit >= 0 ? 'רווח מצטבר ' : 'הפסד מצטבר ')+
+      '<b class="'+cls(ins.profit)+'">'+signedMoney(ins.profit)+' ('+pct(ins.profitPct)+')</b>'+
+      (ins.investedMissing ? '<div class="insightnote">החישוב לא כולל '+ins.investedMissing+(ins.investedMissing===1?' בית השקעה':' בתי השקעה')+' בלי סכום השקעה מקורי.</div>' : '')+
+      '</div>');
+  }
+  if(ins.bestQuarter && ins.quarterReturns.length === 1){
+    lines.push('<div class="insight">תשואת '+qlabel(ins.bestQuarter)+': <b class="'+cls(ins.bestQuarter.pct)+'">'+pct(ins.bestQuarter.pct)+'</b> (הרבעון היחיד שיש לו רבעון קודם להשוואה).</div>');
+  } else if(ins.bestQuarter){
+    lines.push('<div class="insight">הרבעון הטוב ביותר: '+qlabel(ins.bestQuarter)+', תשואה <b class="'+cls(ins.bestQuarter.pct)+'">'+pct(ins.bestQuarter.pct)+'</b>.</div>');
+    lines.push('<div class="insight">הרבעון החלש ביותר: '+qlabel(ins.worstQuarter)+', תשואה <b class="'+cls(ins.worstQuarter.pct)+'">'+pct(ins.worstQuarter.pct)+'</b>.</div>');
+  }
+  if(ins.largest){
+    var share = ins.largest.pct === null ? '—' :
+      '<span class="num">'+(Math.round(ins.largest.pct*10)/10).toFixed(1)+'%</span>';
+    var conc = '<div class="insight">ריכוזיות: הבית הגדול ביותר הוא <b>'+esc(ins.largest.name)+'</b> — '+money(ins.largest.amount)+', שהם <b>'+share+'</b> מהתיק.';
+    if(ins.placesAtLatest === 1) conc += ' זה בית ההשקעה היחיד בתיק.';
+    else if(ins.concentrated) conc += ' <b>יותר מחצי מהתיק מרוכז במקום אחד.</b>';
+    lines.push(conc + '</div>');
+  }
+  ins.missingLatest.forEach(function(m){
+    lines.push('<div class="insight warn">חסר דוח לרבעון האחרון ('+qlabel(ins.latest)+'): <b>'+esc(m.name)+'</b> — הדוח האחרון שלו מ'+qlabel(m.lastPeriod)+'.</div>');
+  });
+  if(!lines.length) return '';
+  return '<div class="card"><h2>תובנות</h2>' + lines.join('') + '</div>';
+}
+
 function backupSectionHtml(){
   return '<div class="card"><h2>גיבוי וייצוא</h2><div class="stack">'+
     '<button class="ghost" onclick="exportExcel()">'+ICONS.sheet+'ייצוא לאקסל</button>'+
@@ -534,7 +577,7 @@ function renderOverview(){
       (rep ? '' : '<button class="smallbtn" onclick="openReportForm(null,'+p.id+')">הוספת דוח</button>')+
       '</div></div>';
   });
-  html += '</div>' + backupSectionHtml();
+  html += '</div>' + insightsHtml() + backupSectionHtml();
   main.innerHTML = html;
 }
 /* ---------- comparison ---------- */

@@ -205,6 +205,89 @@
     });
   }
 
+  // Insights for the overview, based on the latest quarter that has reports.
+  // Returns null when there are no reports at all (the section stays hidden).
+  function insights(reports, places) {
+    if (!reports || !reports.length) return null;
+    var latest = latestPeriod(reports);
+    var latestMap = reportsAt(reports, latest.year, latest.quarter);
+    var total = totalAt(reports, latest.year, latest.quarter);
+
+    // Cumulative net money put in vs current value, over places that report
+    // in the latest quarter and whose invested amount is known (original
+    // investment + deposits - withdrawals, via investedForPlace).
+    // Also finds the largest place in the latest quarter (concentration).
+    var invested = 0, investedValue = 0, investedKnown = 0, investedMissing = 0;
+    var largest = null, placesAtLatest = 0;
+    (places || []).forEach(function (place) {
+      var rep = latestMap[place.id];
+      if (!rep) return;
+      placesAtLatest++;
+      var amount = Number(rep.amount) || 0;
+      if (!largest || amount > largest.amount) {
+        largest = {
+          placeId: place.id, name: place.name, amount: amount,
+          pct: total > 0 ? (amount / total) * 100 : null
+        };
+      }
+      var inv = investedForPlace(place, reports, latest);
+      if (inv === null) investedMissing++;
+      else { invested += inv; investedValue += amount; investedKnown++; }
+    });
+    var profit = investedKnown ? investedValue - invested : null;
+
+    // Best / worst quarter: Modified Dietz return of the whole portfolio
+    // between consecutive quarters that have reports (comparePeriods counts
+    // only places present in both, so new money is never counted as profit).
+    var periods = quartersFromReports(reports).slice().reverse(); // oldest first
+    var quarterReturns = [];
+    for (var i = 1; i < periods.length; i++) {
+      var cmp = comparePeriods(reports, places, periods[i], periods[i - 1]);
+      if (cmp.hasCommon && cmp.pct !== null) {
+        quarterReturns.push({
+          year: periods[i].year, quarter: periods[i].quarter,
+          pct: cmp.pct, profit: cmp.profit
+        });
+      }
+    }
+    var best = null, worst = null;
+    quarterReturns.forEach(function (q) {
+      if (!best || q.pct > best.pct) best = q;
+      if (!worst || q.pct < worst.pct) worst = q;
+    });
+
+    // Places that have reports but none in the latest quarter.
+    var missingLatest = [];
+    (places || []).forEach(function (place) {
+      if (latestMap[place.id]) return;
+      var lastKey = null;
+      (reports || []).forEach(function (r) {
+        if (r.placeId !== place.id) return;
+        var k = periodKey(r.year, r.quarter);
+        if (lastKey === null || k > lastKey) lastKey = k;
+      });
+      if (lastKey !== null) {
+        missingLatest.push({
+          placeId: place.id, name: place.name,
+          lastPeriod: keyToPeriod(lastKey)
+        });
+      }
+    });
+
+    return {
+      latest: latest, total: total, placesAtLatest: placesAtLatest,
+      invested: investedKnown ? invested : null,
+      investedValue: investedKnown ? investedValue : null,
+      profit: profit,
+      profitPct: (profit !== null && invested > 0) ? (profit / invested) * 100 : null,
+      investedKnown: investedKnown, investedMissing: investedMissing,
+      quarterReturns: quarterReturns, bestQuarter: best, worstQuarter: worst,
+      largest: largest,
+      concentrated: !!(largest && largest.pct !== null && largest.pct > 50),
+      missingLatest: missingLatest
+    };
+  }
+
   /* ---------- stocks ---------- */
   // Holding (units): {id, symbol, name, quantity, buyPrice,
   //           buyCurrency:'USD'|'ILS'|'ILA', buyDate, buyFx (USD/ILS on the
@@ -763,6 +846,7 @@
     sameQuarterLastYear: sameQuarterLastYear,
     investedForPlace: investedForPlace, overallProfit: overallProfit,
     annualSummaries: annualSummaries, chartSeries: chartSeries,
+    insights: insights,
     serializeBackup: serializeBackup, mergeBackup: mergeBackup,
     buildExcelXml: buildExcelXml,
     normalizeSymbol: normalizeSymbol, parseYahooQuote: parseYahooQuote,
