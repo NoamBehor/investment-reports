@@ -4,7 +4,7 @@
    כדי שגרסה חדשה תופיע מיד בפתיחה; בלי רשת נופלים ל-cache.
    גופנים ואייקונים: cache-first עם רענון ברקע.
    נתוני המשתמש ב-IndexedDB ואינם חלק מה-cache, ולכן עדכון גרסה לא מוחק אותם. */
-var CACHE_VERSION = 'investment-reports-v3';
+var CACHE_VERSION = 'investment-reports-v4';
 var PRECACHE = [
   './',
   'index.html',

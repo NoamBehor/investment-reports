@@ -138,6 +138,18 @@
   .modal textarea{min-height:64px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .formhint{color:var(--muted);font-size:13.5px;margin-top:10px}
+  .symlist{border:1px solid var(--line);border-radius:11px;margin-top:6px;overflow:hidden;display:none}
+  .symlist.open{display:block}
+  .symopt{width:100%;text-align:right;background:#fff;border:none;border-bottom:1px solid var(--line);
+    padding:11px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+  .symopt:last-child{border-bottom:none}
+  .symopt:active{background:var(--chip)}
+  .symopt .sym{font-weight:800;color:var(--navy);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+  .symopt .sname{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .symopt .smeta{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .symstatus{font-size:13.5px;margin-top:7px;color:var(--muted)}
+  .symstatus.ok{color:var(--green);font-weight:700}
+  .symstatus.warn{color:var(--orange);font-weight:600}
   .btnrow{display:flex;gap:10px;margin-top:18px}
   .btnrow .primary{flex:2}.btnrow .ghost{flex:1}
   .toast{position:fixed;bottom:104px;right:50%;transform:translateX(50%);
@@ -745,6 +757,52 @@ function fetchQuote(symbol){
     }catch(e){ return null; }
   });
 }
+function fetchHistory(symbol, dateStr){
+  var t=Date.parse(dateStr+'T00:00:00Z');
+  if(isNaN(t)) return Promise.resolve(null);
+  var p1=Math.floor((t-21*86400000)/1000);
+  var p2=Math.floor(Math.min(t+21*86400000, Date.now()+86400000)/1000);
+  var url='https://query1.finance.yahoo.com/v8/finance/chart/'+
+    encodeURIComponent(symbol)+'?period1='+p1+'&period2='+p2+'&interval=1d';
+  return fetchText(url).then(function(text){
+    if(!text) return null;
+    try{ return L.parseYahooHistory(JSON.parse(text), dateStr); }
+    catch(e){ return null; }
+  });
+}
+/* Amount holding: fetch & store the base price (tracking symbol on the
+   investment date) and the base USD/ILS rate, so it works offline after. */
+function fetchBaseForHolding(h){
+  if(!h || h.mode!=='amount' || !h.buyDate) return Promise.resolve(false);
+  var chain=Promise.resolve(true);
+  if(!(Number(h.basePrice)>0)){
+    chain=chain.then(function(){
+      return fetchHistory(h.symbol, h.buyDate).then(function(hist){
+        if(!hist) return false;
+        h.basePrice=hist.price; h.baseCurrency=hist.currency; h.baseDate=hist.date;
+        return true;
+      });
+    });
+  }
+  return chain.then(function(){
+    if(h.baseCurrency==='USD' && !(Number(h.baseFx)>0)){
+      return fetchHistory('USDILS=X', h.buyDate).then(function(hist){
+        if(hist && hist.price>0){ h.baseFx=hist.price; return true; }
+        return false;
+      });
+    }
+    return Number(h.basePrice)>0;
+  });
+}
+function searchSymbols(query){
+  var url='https://query1.finance.yahoo.com/v1/finance/search?q='+
+    encodeURIComponent(query)+'&quotesCount=8&newsCount=0';
+  return fetchText(url).then(function(text){
+    if(!text) return null;
+    try{ return L.parseYahooSearch(JSON.parse(text)); }
+    catch(e){ return null; }
+  });
+}
 function refreshStockPrices(manual){
   normalizeState();
   if(stocksFetching || !state.stocks.length) return Promise.resolve();
@@ -755,7 +813,7 @@ function refreshStockPrices(manual){
     var sym=L.normalizeSymbol(s.symbol);
     if(symbols.indexOf(sym)<0) symbols.push(sym);
   });
-  var needFx=state.stocks.some(function(s){return s.buyCurrency==='USD';}) ||
+  var needFx=state.stocks.some(function(s){return s.buyCurrency==='USD' || s.mode==='amount';}) ||
     symbols.some(function(sym){
       var q=state.stockPrices[sym];
       return !q || q.currency==='USD';
@@ -765,6 +823,12 @@ function refreshStockPrices(manual){
       if(q){ state.stockPrices[sym]=q; return true; }
       return false;
     });
+  });
+  state.stocks.forEach(function(s){
+    if(s.mode==='amount' && (!(Number(s.basePrice)>0) ||
+        (s.baseCurrency==='USD' && !(Number(s.baseFx)>0)))){
+      jobs.push(fetchBaseForHolding(s));
+    }
   });
   if(needFx){
     jobs.push(fetchQuote('USDILS=X').then(function(q){
@@ -791,12 +855,16 @@ function renderStocks(){
   var main=$('main');
   var note='<div class="hint" style="margin-top:12px">המחירים ממקור חיצוני (Yahoo Finance) בעיכוב של כ־15 דקות. '+
     'נשלחים רק סימולי המניות — לא הכמויות ולא שווי האחזקות. '+
-    'עלות קנייה בדולרים מומרת לפי שער הדולר הנוכחי.</div>';
+    'עלות קנייה בדולרים מומרת לפי שער הדולר הנוכחי.'+
+    (state.stocks.some(function(s){return s.mode==='amount';})
+      ? ' אחזקה לפי סכום מחושבת בקירוב לפי סימול המעקב ושער המטבע מאז תאריך ההשקעה — '+
+        'זה לא שווי רשמי של הקרן; דמי ניהול ועיתוי קנייה יכולים לגרום להפרש קטן.'
+      : '')+'</div>';
   if(!state.stocks.length){
     main.innerHTML=
       '<div class="card empty"><div class="upicon">'+TREND_ICON+'</div>'+
       '<div class="big">המניות שלי</div>'+
-      '<div>הוסיפו מניה עם הכמות שקניתם ומחיר הקנייה,<br>ותראו כמה היא שווה עכשיו.</div>'+
+      '<div>הוסיפו מניה עם הכמות שקניתם ומחיר הקנייה,<br>או קרן לפי סכום שהשקעתם — ותראו כמה זה שווה עכשיו.</div>'+
       '<div class="stack" style="margin-top:18px">'+
       '<button class="primary" onclick="openStockForm()">'+ICONS.plus+'הוספת מניה</button></div></div>'+note;
     return;
@@ -820,8 +888,8 @@ function renderStocks(){
       arrow(pf.dayChange)+' '+signedMoney(pf.dayChange)+' ('+pct(pf.dayChangePct)+')</b></div>';
   }
   if(pf.missingCount>0){
-    html+='<div class="notice">אין מחיר זמין ל־'+pf.missingCount+
-      (pf.missingCount===1?' מניה':' מניות')+' — היא לא נספרת בסך. אפשר להזין מחיר ידני בעריכת המניה.</div>';
+    html+='<div class="notice">חסר מחיר נוכחי או מחיר בסיס ל־'+pf.missingCount+
+      (pf.missingCount===1?' אחזקה':' אחזקות')+' — היא לא נספרת בסך. נסו רענון עם אינטרנט, או הזינו מחיר ידני בעריכת האחזקה.</div>';
   }
   html+='<div class="rowline" style="margin-top:6px">'+
     '<div style="color:var(--muted);font-size:13.5px">'+
@@ -847,12 +915,21 @@ function renderStocks(){
     html+='<div class="place"><div class="rowline">'+
       '<div><span class="dot" style="background:'+stockColor(s.symbol)+'"></span>'+
       '<span class="name">'+title+'</span> <span style="color:var(--muted);font-size:13.5px" class="num">'+esc(s.symbol)+'</span>'+
-      '<div class="meta"><span class="num">'+(Number(s.quantity)).toLocaleString('he-IL')+'</span> יחידות'+
-      ' · מחיר '+nativePriceHtml(r.quote)+
+      '<div class="meta">'+
+      (s.mode==='amount'
+        ? 'הושקע '+money(s.amountIls)+(s.buyDate?' ב־'+esc(s.buyDate.split('-').reverse().join('.')):'')+
+          ' · מעקב '+esc(s.symbol)+' מחיר '+nativePriceHtml(r.quote)
+        : '<span class="num">'+(Number(s.quantity)).toLocaleString('he-IL')+'</span> יחידות'+
+          ' · מחיר '+nativePriceHtml(r.quote))+
       (r.quote&&r.quote.manual?' (ידני)':'')+
       (r.dayChangePct!==null&&r.dayChangePct!==undefined
         ? ' · היום <span class="'+cls(r.dayChangePct)+'">'+pct(r.dayChangePct)+'</span>' : '')+
-      '<br>קניתי ב־'+(s.buyCurrency==='USD'?'$':'₪')+fmtPrice(s.buyPrice)+
+      (s.mode==='amount'
+        ? (Number(s.basePrice)>0
+            ? '<br>מחיר בסיס '+(s.baseCurrency==='USD'?'$':s.baseCurrency==='ILA'?'אג׳ ':'₪')+fmtPrice(s.basePrice)+
+              (s.baseDate?' ('+esc(s.baseDate.split('-').reverse().join('.'))+')':'')
+            : '<br>מחיר בסיס עוד לא נטען — רענון עם אינטרנט ימשוך אותו')
+        : '<br>קניתי ב־'+(s.buyCurrency==='USD'?'$':'₪')+fmtPrice(s.buyPrice))+
       (r.profitIls!==null
         ? ' · רווח <span class="'+cls(r.profitIls)+'">'+signedMoney(r.profitIls)+' ('+pct(r.profitPct)+')</span>'
         : '')+
@@ -869,26 +946,136 @@ function renderStocks(){
   main.innerHTML=html;
 }
 
+var stkMode='units';
+var stkSearchTimer=null;
+var stkSearchSeq=0;
+function setStockMode(mode){
+  stkMode=mode;
+  $('stkModeUnits').classList.toggle('active', mode==='units');
+  $('stkModeAmount').classList.toggle('active', mode==='amount');
+  $('stkUnitsBlock').style.display = mode==='units' ? '' : 'none';
+  $('stkAmountBlock').style.display = mode==='amount' ? '' : 'none';
+  $('stkSymbolLabel').textContent = mode==='amount' ? 'סימול מעקב' : 'סימול מניה';
+  if(mode==='amount'){
+    if(!$('stkSymbol').value.trim()) $('stkSymbol').value='SPY';
+    if(!$('stkName').value.trim()) $('stkName').value='קרן S&P 500';
+  }
+}
+function setSymStatus(text, kind){
+  var el=$('stkSymStatus');
+  if(!el) return;
+  el.textContent=text||'';
+  el.className='symstatus'+(kind?' '+kind:'');
+}
+function hideSymList(){
+  var el=$('stkSymList');
+  if(el){ el.classList.remove('open'); el.innerHTML=''; }
+}
+function onSymbolInput(){
+  var q=$('stkSymbol').value.trim();
+  setSymStatus('');
+  if(stkSearchTimer) clearTimeout(stkSearchTimer);
+  if(q.length<2){ hideSymList(); return; }
+  var seq=++stkSearchSeq;
+  stkSearchTimer=setTimeout(function(){
+    searchSymbols(q).then(function(results){
+      if(seq!==stkSearchSeq || !$('stkSymList')) return;
+      if($('stkSymbol').value.trim()!==q) return;
+      if(results===null){
+        hideSymList();
+        setSymStatus('החיפוש לא זמין כרגע (אין רשת?) — אפשר להזין סימול ידנית, למשל NVDA או TEVA.TA, ולבדוק אותו בכפתור הבדיקה.','warn');
+        return;
+      }
+      if(!results.length){
+        hideSymList();
+        setSymStatus('לא נמצאו אפשרויות ל״'+q+'״. נסו שם באנגלית או סימול, למשל NVDA, TEVA.TA, SPY — או הזינו סימול ידנית.','warn');
+        return;
+      }
+      var list=$('stkSymList');
+      list.innerHTML=results.map(function(r){
+        return '<button type="button" class="symopt" data-sym="'+esc(r.symbol)+'" data-name="'+esc(r.name)+'">'+
+          '<span class="sym">'+esc(r.symbol)+'</span>'+
+          '<span class="sname">'+esc(r.name)+'</span>'+
+          '<span class="smeta">'+esc(r.exchange)+'</span></button>';
+      }).join('');
+      list.classList.add('open');
+      list.querySelectorAll('.symopt').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          $('stkSymbol').value=btn.getAttribute('data-sym');
+          var nm=btn.getAttribute('data-name');
+          if(nm) $('stkName').value=nm;
+          hideSymList();
+          checkStockSymbol();
+        });
+      });
+    });
+  }, 400);
+}
+function checkStockSymbol(){
+  var symbol=L.normalizeSymbol($('stkSymbol').value);
+  if(!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)){
+    setSymStatus('סימול לא תקין — אותיות ומספרים באנגלית, למשל NVDA או TEVA.TA.','warn');
+    return;
+  }
+  hideSymList();
+  setSymStatus('בודק את '+symbol+'…');
+  fetchQuote(symbol).then(function(q){
+    if(!$('stkSymStatus')) return;
+    if(q){
+      normalizeState();
+      state.stockPrices[symbol]=q;
+      saveState();
+      setSymStatus('נמצא: '+(q.name?q.name+' · ':'')+'מחיר '+nativePriceHtml(q).replace(/<[^>]+>/g,'')+
+        ' (עיכוב כ־15 דקות). הסימול עובד.','ok');
+    } else {
+      setSymStatus('לא נמצא מחיר ל־'+symbol+' — בדקו את הסימול, או שמרו בכל זאת והזינו מחיר ידני.','warn');
+    }
+  });
+}
 function openStockForm(stockId){
   normalizeState();
   var s=stockId?state.stocks.filter(function(x){return x.id===stockId;})[0]:null;
-  openModal('<h2>'+(s?'עריכת מניה':'הוספת מניה')+'</h2>'+
-    '<label class="f">סימול מניה</label>'+
-    '<input id="stkSymbol" dir="ltr" style="text-align:left" value="'+esc(s?s.symbol:'')+'" placeholder="NVDA">'+
-    '<div class="formhint">אמריקאיות: NVDA, TSLA, AAPL. קרנות S&amp;P 500: SPY או VOO. '+
-    'ישראליות עם סיומת .TA, למשל TEVA.TA (טבע) או POLI.TA (פועלים).</div>'+
+  stkMode=(s&&s.mode==='amount')?'amount':'units';
+  openModal('<h2>'+(s?'עריכת אחזקה':'הוספת אחזקה')+'</h2>'+
+    '<div class="toggle"><button type="button" id="stkModeUnits" onclick="setStockMode(\'units\')">לפי כמות יחידות</button>'+
+    '<button type="button" id="stkModeAmount" onclick="setStockMode(\'amount\')">לפי סכום שהושקע</button></div>'+
+    '<label class="f" id="stkSymbolLabel">סימול מניה</label>'+
+    '<input id="stkSymbol" dir="ltr" style="text-align:left" autocomplete="off" value="'+esc(s?s.symbol:'')+'" placeholder="חפשו שם או סימול, למשל NVDA">'+
+    '<div class="symlist" id="stkSymList"></div>'+
+    '<div class="symstatus" id="stkSymStatus"></div>'+
+    '<div style="margin-top:8px"><button type="button" class="smallbtn" onclick="checkStockSymbol()">בדיקת סימול</button></div>'+
+    '<div class="formhint">התחילו להקליד ובחרו מהאפשרויות, כדי לוודא שהסימול נכון. '+
+    'אמריקאיות: NVDA, TSLA, AAPL. ישראליות עם סיומת .TA, למשל TEVA.TA (טבע). '+
+    'לפי סכום: סימול המעקב הוא המדד/קרן שלפיהם מחושב השווי — ל־S&amp;P 500 ברירת המחדל SPY.</div>'+
     '<label class="f">שם לתצוגה — לא חובה</label>'+
     '<input id="stkName" value="'+esc(s?s.name||'':'')+'" placeholder="למשל: אנבידיה">'+
+    '<div id="stkUnitsBlock">'+
     '<div class="grid2"><div><label class="f">כמות יחידות</label>'+
-    '<input id="stkQty" type="number" inputmode="decimal" min="0" step="any" value="'+(s?s.quantity:'')+'" placeholder="למשל 30"></div>'+
+    '<input id="stkQty" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.quantity!=null?s.quantity:'')+'" placeholder="למשל 30"></div>'+
     '<div><label class="f">מחיר קנייה ליחידה</label>'+
-    '<input id="stkBuyPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s?s.buyPrice:'')+'" placeholder="למשל 120"></div></div>'+
+    '<input id="stkBuyPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.buyPrice!=null?s.buyPrice:'')+'" placeholder="למשל 120"></div></div>'+
     '<div class="grid2"><div><label class="f">מטבע קנייה</label><select id="stkBuyCurrency">'+
     '<option value="USD"'+(s&&s.buyCurrency==='USD'?' selected':'')+'>דולר $</option>'+
     '<option value="ILS"'+(s&&s.buyCurrency==='ILS'?' selected':'')+'>שקל ₪</option></select></div>'+
     '<div><label class="f">תאריך קנייה — לא חובה</label>'+
-    '<input id="stkBuyDate" type="date" value="'+esc(s?s.buyDate||'':'')+'"></div></div>'+
-    '<div class="grid2"><div><label class="f">מחיר ידני — לא חובה</label>'+
+    '<input id="stkBuyDate" type="date" value="'+esc(s&&s.mode!=='amount'?s.buyDate||'':'')+'"></div></div>'+
+    '</div>'+
+    '<div id="stkAmountBlock">'+
+    '<div class="grid2"><div><label class="f">סכום שהושקע (₪)</label>'+
+    '<input id="stkAmount" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.amountIls!=null?s.amountIls:'')+'" placeholder="למשל 50000"></div>'+
+    '<div><label class="f">תאריך השקעה</label>'+
+    '<input id="stkInvestDate" type="date" value="'+esc(s&&s.mode==='amount'?s.buyDate||'':'')+'"></div></div>'+
+    '<div class="grid2"><div><label class="f">מחיר יחידה בקנייה — לא חובה</label>'+
+    '<input id="stkManualBase" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.manualBasePrice!=null?s.manualBasePrice:'')+'" placeholder="רק אם אתם יודעים"></div>'+
+    '<div><label class="f">מטבע מחיר הבסיס</label><select id="stkManualBaseCurrency">'+
+    '<option value="USD"'+(s&&s.manualBaseCurrency==='USD'?' selected':'')+'>דולר $</option>'+
+    '<option value="ILS"'+(s&&s.manualBaseCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
+    '<option value="ILA"'+(s&&s.manualBaseCurrency==='ILA'?' selected':'')+'>אגורות</option></select></div></div>'+
+    '<div class="formhint">השווי מחושב בקירוב: הסכום כפול שינוי סימול המעקב ושער הדולר מאז תאריך ההשקעה. '+
+    'זה לא שווי רשמי של הקרן — דמי ניהול ועיתוי קנייה יכולים לגרום להפרש קטן. '+
+    'הפקדה נוספת? רשמו אותה כאחזקה נפרדת באותו שם, עם התאריך שלה.</div>'+
+    '</div>'+
+    '<div class="grid2"><div><label class="f">מחיר ידני נוכחי — לא חובה</label>'+
     '<input id="stkManualPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.manualPrice!=null?s.manualPrice:'')+'" placeholder="רק אם אין מחיר אוטומטי"></div>'+
     '<div><label class="f">מטבע מחיר ידני</label><select id="stkManualCurrency">'+
     '<option value="ILS"'+(s&&s.manualCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
@@ -896,29 +1083,63 @@ function openStockForm(stockId){
     '<div class="formhint">מחיר ידני גובר על המחיר האוטומטי. למניה ישראלית הזינו מחיר בשקלים (לא באגורות). מחקו את השדה כדי לחזור למחיר אוטומטי.</div>'+
     '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
     '<button class="primary" onclick="saveStock('+(s?s.id:'null')+')">שמירה</button></div>');
+  $('stkSymbol').addEventListener('input', onSymbolInput);
+  setStockMode(stkMode);
 }
 function saveStock(stockId){
   var symbol=L.normalizeSymbol($('stkSymbol').value);
-  var qty=Number($('stkQty').value);
-  var buyPrice=Number($('stkBuyPrice').value);
   var manualRaw=$('stkManualPrice').value.trim();
   var manualPrice=manualRaw===''?null:Number(manualRaw);
   if(!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)){ toast('סימול מניה לא תקין'); return; }
-  if(!(qty>0)){ toast('צריך כמות יחידות גדולה מאפס'); return; }
-  if(isNaN(buyPrice)||buyPrice<0||$('stkBuyPrice').value.trim()===''){ toast('צריך מחיר קנייה'); return; }
   if(manualPrice!==null&&(!(manualPrice>0))){ toast('מחיר ידני לא תקין'); return; }
+  var existing=stockId?state.stocks.filter(function(x){return x.id===stockId;})[0]:null;
   var rec={
     id:stockId||state.stocks.reduce(function(m,x){return Math.max(m,x.id);},0)+1,
-    symbol:symbol, name:$('stkName').value.trim(), quantity:qty,
-    buyPrice:buyPrice, buyCurrency:$('stkBuyCurrency').value,
-    buyDate:$('stkBuyDate').value||'',
+    symbol:symbol, name:$('stkName').value.trim(), mode:stkMode,
+    quantity:null, amountIls:null, buyPrice:null, buyCurrency:'ILS', buyDate:'',
+    basePrice:null, baseCurrency:null, baseFx:null, baseDate:'',
+    manualBasePrice:null, manualBaseCurrency:null,
     manualPrice:manualPrice,
     manualCurrency:manualPrice!==null?$('stkManualCurrency').value:null
   };
+  if(stkMode==='units'){
+    var qty=Number($('stkQty').value);
+    var buyPrice=Number($('stkBuyPrice').value);
+    if(!(qty>0)){ toast('צריך כמות יחידות גדולה מאפס'); return; }
+    if(isNaN(buyPrice)||buyPrice<0||$('stkBuyPrice').value.trim()===''){ toast('צריך מחיר קנייה'); return; }
+    rec.quantity=qty; rec.buyPrice=buyPrice;
+    rec.buyCurrency=$('stkBuyCurrency').value;
+    rec.buyDate=$('stkBuyDate').value||'';
+  } else {
+    var amount=Number($('stkAmount').value);
+    var investDate=$('stkInvestDate').value||'';
+    var mbRaw=$('stkManualBase').value.trim();
+    var manualBase=mbRaw===''?null:Number(mbRaw);
+    if(!(amount>0)){ toast('צריך סכום שהושקע גדול מאפס'); return; }
+    if(!investDate){ toast('צריך תאריך השקעה'); return; }
+    var today=new Date();
+    var todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    if(investDate>todayStr){ toast('תאריך ההשקעה לא יכול להיות בעתיד'); return; }
+    if(manualBase!==null&&(!(manualBase>0))){ toast('מחיר בסיס ידני לא תקין'); return; }
+    rec.amountIls=amount; rec.buyDate=investDate;
+    rec.manualBasePrice=manualBase;
+    rec.manualBaseCurrency=manualBase!==null?$('stkManualBaseCurrency').value:null;
+    if(manualBase!==null){
+      rec.basePrice=manualBase; rec.baseCurrency=rec.manualBaseCurrency; rec.baseDate=investDate;
+    }
+    /* Keep an already-fetched base when nothing relevant changed (offline). */
+    if(existing && existing.mode==='amount' && existing.symbol===symbol &&
+       existing.buyDate===investDate &&
+       (existing.manualBasePrice||null)===(manualBase||null) &&
+       Number(existing.basePrice)>0){
+      rec.basePrice=existing.basePrice; rec.baseCurrency=existing.baseCurrency;
+      rec.baseFx=existing.baseFx; rec.baseDate=existing.baseDate;
+    }
+  }
   if(stockId) state.stocks=state.stocks.map(function(x){return x.id===stockId?rec:x;});
   else state.stocks.push(rec);
   saveState().then(function(){
-    closeModal(); toast('המניה נשמרה');
+    closeModal(); toast('האחזקה נשמרה');
     view='stocks'; render();
     refreshStockPrices(false);
   });

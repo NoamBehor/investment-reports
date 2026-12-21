@@ -206,8 +206,17 @@
   }
 
   /* ---------- stocks ---------- */
-  // Holding: {id, symbol, name, quantity, buyPrice, buyCurrency:'USD'|'ILS',
-  //           buyDate, manualPrice, manualCurrency}
+  // Holding (units): {id, symbol, name, quantity, buyPrice,
+  //           buyCurrency:'USD'|'ILS', buyDate, manualPrice, manualCurrency}
+  // Holding (amount, e.g. an S&P 500 fund bought for a shekel amount):
+  //           {id, mode:'amount', symbol (tracking symbol, e.g. SPY), name,
+  //            amountIls, buyDate (investment date), basePrice, baseCurrency,
+  //            baseFx, baseDate, manualBasePrice, manualBaseCurrency,
+  //            manualPrice, manualCurrency}
+  //           value = amountIls * (current price in ILS / base price in ILS),
+  //           where the base price is the tracking symbol's price on the
+  //           investment date, converted with that date's USD/ILS rate — so
+  //           currency exposure of an unhedged Israeli fund is included.
   // Quote:   {price, currency, changePct, marketTime, fetchedAt, name}
   // Israeli stocks trade in agorot: currency 'ILA', price/100 = shekels.
   function normalizeSymbol(s) {
@@ -227,6 +236,57 @@
           ? Number(meta.regularMarketChangePercent) : null,
         marketTime: meta.regularMarketTime ? meta.regularMarketTime * 1000 : null,
         name: meta.shortName || meta.longName || ''
+      };
+    } catch (e) { return null; }
+  }
+
+  // Yahoo symbol search: keep only equities / ETFs / indices.
+  function parseYahooSearch(json) {
+    var quotes = (json && Array.isArray(json.quotes)) ? json.quotes : [];
+    var seen = {}, out = [];
+    quotes.forEach(function (q) {
+      if (!q || !q.symbol) return;
+      if (['EQUITY', 'ETF', 'INDEX'].indexOf(q.quoteType) < 0) return;
+      var symbol = normalizeSymbol(q.symbol);
+      if (!symbol || seen[symbol]) return;
+      seen[symbol] = true;
+      out.push({
+        symbol: symbol,
+        name: q.shortname || q.longname || '',
+        exchange: q.exchDisp || q.exchange || '',
+        type: q.quoteType
+      });
+    });
+    return out.slice(0, 8);
+  }
+
+  // Historical close nearest to a date (YYYY-MM-DD): the last trading day on
+  // or before the date, or the first one after it when none exists before.
+  function parseYahooHistory(json, dateStr) {
+    try {
+      var result = json && json.chart && json.chart.result && json.chart.result[0];
+      if (!result || !Array.isArray(result.timestamp)) return null;
+      var closes = result.indicators && result.indicators.quote &&
+        result.indicators.quote[0] && result.indicators.quote[0].close;
+      if (!Array.isArray(closes)) return null;
+      var target = Date.parse(dateStr + 'T00:00:00Z');
+      if (isNaN(target)) return null;
+      var dayEnd = target + 24 * 3600 * 1000; // timestamps before end of that UTC day
+      var before = null, after = null;
+      result.timestamp.forEach(function (ts, i) {
+        var close = Number(closes[i]);
+        if (!(close > 0)) return;
+        var ms = ts * 1000;
+        if (ms < dayEnd) { if (!before || ms > before.ms) before = { ms: ms, price: close }; }
+        else if (!after || ms < after.ms) after = { ms: ms, price: close };
+      });
+      var pick = before || after;
+      if (!pick) return null;
+      return {
+        price: pick.price,
+        currency: (result.meta && result.meta.currency) || 'USD',
+        date: new Date(pick.ms).toISOString().slice(0, 10),
+        timestamp: pick.ms
       };
     } catch (e) { return null; }
   }
@@ -255,12 +315,28 @@
   }
 
   function holdingCalc(holding, prices, fx) {
-    var qty = Number(holding.quantity) || 0;
     var quote = effectiveQuote(holding, prices);
     var priceIls = quote ? priceToIls(quote.price, quote.currency, fx) : null;
-    var valueIls = priceIls != null ? qty * priceIls : null;
-    var buyPriceIls = priceToIls(holding.buyPrice, holding.buyCurrency || 'ILS', fx);
-    var costIls = buyPriceIls != null ? qty * buyPriceIls : null;
+    var valueIls = null, costIls = null, baseIls = null;
+    if (holding.mode === 'amount') {
+      // Invested a shekel amount in a fund; track it via a tracking symbol.
+      // Base price in ILS uses the investment-date FX rate, current price
+      // uses today's rate, so the ratio includes currency movement.
+      var amount = Number(holding.amountIls) || 0;
+      costIls = amount > 0 ? amount : null;
+      if (Number(holding.basePrice) > 0) {
+        baseIls = priceToIls(holding.basePrice, holding.baseCurrency || 'USD',
+          holding.baseFx != null ? Number(holding.baseFx) : fx);
+      }
+      if (priceIls != null && baseIls != null && baseIls > 0 && amount > 0) {
+        valueIls = amount * (priceIls / baseIls);
+      }
+    } else {
+      var qty = Number(holding.quantity) || 0;
+      valueIls = priceIls != null ? qty * priceIls : null;
+      var buyPriceIls = priceToIls(holding.buyPrice, holding.buyCurrency || 'ILS', fx);
+      costIls = buyPriceIls != null ? qty * buyPriceIls : null;
+    }
     var profitIls = (valueIls != null && costIls != null) ? valueIls - costIls : null;
     var dayChangeIls = null;
     if (valueIls != null && quote && quote.changePct != null && quote.changePct > -100) {
@@ -268,6 +344,7 @@
     }
     return {
       holding: holding, quote: quote, priceIls: priceIls,
+      isAmount: holding.mode === 'amount', baseIls: baseIls,
       valueIls: valueIls, costIls: costIls, profitIls: profitIls,
       profitPct: (profitIls != null && costIls > 0) ? (profitIls / costIls) * 100 : null,
       dayChangeIls: dayChangeIls,
@@ -358,22 +435,35 @@
       var nextStockId = stocks.reduce(function (m, s) { return Math.max(m, s.id || 0); }, 0) + 1;
       backup.stocks.forEach(function (bs) {
         var symbol = normalizeSymbol(bs.symbol);
-        if (!symbol || !(Number(bs.quantity) > 0)) return;
+        var isAmount = bs.mode === 'amount';
+        if (!symbol) return;
+        if (isAmount ? !(Number(bs.amountIls) > 0) : !(Number(bs.quantity) > 0)) return;
         var rec = {
           id: nextStockId, symbol: symbol, name: bs.name || '',
-          quantity: Number(bs.quantity),
-          buyPrice: Number(bs.buyPrice) || 0,
+          mode: isAmount ? 'amount' : 'units',
+          quantity: isAmount ? null : Number(bs.quantity),
+          amountIls: isAmount ? Number(bs.amountIls) : null,
+          buyPrice: isAmount ? null : (Number(bs.buyPrice) || 0),
           buyCurrency: bs.buyCurrency === 'USD' ? 'USD' : 'ILS',
           buyDate: bs.buyDate || '',
+          basePrice: bs.basePrice != null ? Number(bs.basePrice) : null,
+          baseCurrency: bs.baseCurrency || null,
+          baseFx: bs.baseFx != null ? Number(bs.baseFx) : null,
+          baseDate: bs.baseDate || '',
+          manualBasePrice: bs.manualBasePrice != null ? Number(bs.manualBasePrice) : null,
+          manualBaseCurrency: bs.manualBaseCurrency || null,
           manualPrice: bs.manualPrice != null ? Number(bs.manualPrice) : null,
           manualCurrency: bs.manualCurrency || null
         };
         var idx = -1;
         stocks.forEach(function (s, i) {
-          if (normalizeSymbol(s.symbol) === symbol &&
+          if (normalizeSymbol(s.symbol) !== symbol) return;
+          if ((s.buyDate || '') !== rec.buyDate) return;
+          if (isAmount) {
+            if (s.mode === 'amount' && Number(s.amountIls) === rec.amountIls) idx = i;
+          } else if (s.mode !== 'amount' &&
               Number(s.quantity) === rec.quantity &&
-              Number(s.buyPrice) === rec.buyPrice &&
-              (s.buyDate || '') === rec.buyDate) idx = i;
+              Number(s.buyPrice) === rec.buyPrice) idx = i;
         });
         if (idx >= 0) { rec.id = stocks[idx].id; stocks[idx] = rec; }
         else { stocks.push(rec); nextStockId++; }
@@ -447,15 +537,22 @@
     });
 
     var fx = state.fxUsdIls && state.fxUsdIls.rate ? Number(state.fxUsdIls.rate) : null;
-    var stockRows = [row(['סימול', 'שם', 'כמות', 'מחיר קנייה', 'מטבע קנייה', 'תאריך קנייה', 'מחיר נוכחי (₪)', 'שווי (₪)', 'עלות (₪)', 'רווח (₪)', 'רווח (%)'].map(function (h) { return cell(h); }))];
+    var stockRows = [row(['סימול', 'שם', 'סוג אחזקה', 'כמות יחידות', 'סכום שהושקע (₪)', 'מחיר קנייה / בסיס', 'מטבע', 'תאריך קנייה / השקעה', 'מחיר נוכחי (₪)', 'שווי (₪)', 'עלות (₪)', 'רווח (₪)', 'רווח (%)'].map(function (h) { return cell(h); }))];
     (state.stocks || []).forEach(function (s) {
       var c = holdingCalc(s, state.stockPrices || {}, fx);
+      var isAmount = s.mode === 'amount';
       function numOrBlank(v, round) {
         return v != null ? cell(round ? Math.round(v) : Math.round(v * 100) / 100, 'Number') : cell('');
       }
       stockRows.push(row([
-        cell(s.symbol), cell(s.name || ''), cell(Number(s.quantity) || 0, 'Number'),
-        cell(Number(s.buyPrice) || 0, 'Number'), cell(s.buyCurrency === 'USD' ? "$" : '₪'),
+        cell(s.symbol), cell(s.name || ''),
+        cell(isAmount ? 'לפי סכום (מעקב)' : 'לפי כמות'),
+        isAmount ? cell('') : cell(Number(s.quantity) || 0, 'Number'),
+        isAmount ? cell(Number(s.amountIls) || 0, 'Number') : cell(''),
+        cell(isAmount ? (Number(s.basePrice) || 0) : (Number(s.buyPrice) || 0), 'Number'),
+        cell(isAmount
+          ? (s.baseCurrency === 'USD' ? "$" : s.baseCurrency === 'ILA' ? 'אגורות' : '₪')
+          : (s.buyCurrency === 'USD' ? "$" : '₪')),
         cell(s.buyDate || ''), numOrBlank(c.priceIls), numOrBlank(c.valueIls, true),
         numOrBlank(c.costIls, true), numOrBlank(c.profitIls, true), numOrBlank(c.profitPct)
       ]));
@@ -486,6 +583,7 @@
     serializeBackup: serializeBackup, mergeBackup: mergeBackup,
     buildExcelXml: buildExcelXml,
     normalizeSymbol: normalizeSymbol, parseYahooQuote: parseYahooQuote,
+    parseYahooSearch: parseYahooSearch, parseYahooHistory: parseYahooHistory,
     priceToIls: priceToIls, effectiveQuote: effectiveQuote,
     holdingCalc: holdingCalc, portfolioCalc: portfolioCalc
   };
