@@ -2,7 +2,7 @@
 /* דוחות רבעון השקעות — service worker
    Precache מלא של קבצי האפליקציה לעבודה אופליין.
    נתוני המשתמש ב-IndexedDB ואינם חלק מה-cache, ולכן עדכון גרסה לא מוחק אותם. */
-var CACHE_VERSION = 'investment-reports-v1';
+var CACHE_VERSION = 'investment-reports-v2';
 var PRECACHE = [
   './',
   'index.html',

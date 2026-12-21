@@ -165,6 +165,7 @@
   <button data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>סקירה</span></button>
   <button data-view="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg><span>השוואה</span></button>
   <button data-action="addReport" class="action"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span>הוספת דוח</span></button>
+  <button data-view="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>מניות</span></button>
   <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>היסטוריה</span></button>
   <button data-view="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>גיבוי וייצוא</span></button>
 </nav>
@@ -178,7 +179,7 @@
 var L = window.Logic;
 var COLORS = ['#0e7c86','#e8871e','#3b6ea5','#7a4fa3','#c0392b','#2e8b57','#b8860b','#5d6d7e','#a0406e','#4a7c59'];
 var ICONS = {"upload": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"/></svg>", "plus": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>", "pencil": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg>", "trash": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/></svg>", "file": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/></svg>", "sheet": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/></svg>", "download": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/></svg>", "restore": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>"};
-var state = { places: [], reports: [] };
+var state = { places: [], reports: [], stocks: [], stockPrices: {}, fxUsdIls: null };
 var view = 'overview';
 var selPeriod = null; // {year, quarter}
 var compareMode = 'prev'; // prev | yoy
@@ -661,11 +662,296 @@ function deleteReport(reportId){
   saveState().then(function(){ closeModal(); toast('הדוח נמחק'); render(); });
 }
 
+/* ---------- stocks ---------- */
+var stocksTimer = null;
+var stocksFetching = false;
+var stocksFetchFailed = false;
+var stocksLastFetch = 0;
+var TREND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
+var REFRESH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
+
+function normalizeState(){
+  if(!Array.isArray(state.places)) state.places=[];
+  if(!Array.isArray(state.reports)) state.reports=[];
+  if(!Array.isArray(state.stocks)) state.stocks=[];
+  if(!state.stockPrices || typeof state.stockPrices!=='object') state.stockPrices={};
+  if(state.fxUsdIls===undefined) state.fxUsdIls=null;
+}
+function stockColor(symbol){
+  var idx=state.stocks.findIndex(function(s){return s.symbol===symbol;});
+  return COLORS[Math.max(idx,0)%COLORS.length];
+}
+function fmtPrice(n){
+  if(n===null||n===undefined||!isFinite(n)) return '—';
+  return '<span class="num">'+(Math.round(n*100)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+'</span>';
+}
+function nativePriceHtml(quote){
+  if(!quote) return '—';
+  if(quote.currency==='ILA') return '₪'+fmtPrice(quote.price/100);
+  if(quote.currency==='USD') return '$'+fmtPrice(quote.price);
+  if(quote.currency==='ILS') return '₪'+fmtPrice(quote.price);
+  return fmtPrice(quote.price)+' '+esc(quote.currency);
+}
+function timeLabel(ts){
+  if(!ts) return '';
+  var d=new Date(ts);
+  return d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+' '+
+    d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
+}
+
+/* Price fetching: Android bridge (direct) -> fetch -> CORS proxy. */
+var bridgeSeq=0, bridgeCallbacks={};
+window.__bridgeFetchResult=function(id, base64){
+  var cb=bridgeCallbacks[id]; delete bridgeCallbacks[id];
+  if(!cb) return;
+  if(!base64){ cb(null); return; }
+  try{ cb(decodeURIComponent(escape(atob(base64)))); }catch(e){ cb(null); }
+};
+function fetchText(url){
+  if(window.Android && Android.fetchUrl){
+    return new Promise(function(resolve){
+      var id=++bridgeSeq;
+      bridgeCallbacks[id]=resolve;
+      try{ Android.fetchUrl(url, id); }
+      catch(e){ delete bridgeCallbacks[id]; resolve(null); }
+      setTimeout(function(){
+        if(bridgeCallbacks[id]){ delete bridgeCallbacks[id]; resolve(null); }
+      }, 12000);
+    });
+  }
+  function attempt(u){
+    if(typeof fetch!=='function') return Promise.resolve(null);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 9000) : null;
+    return fetch(u, ctrl ? {signal:ctrl.signal} : undefined).then(function(r){
+      if(timer) clearTimeout(timer);
+      return r.ok ? r.text() : null;
+    }).catch(function(){ if(timer) clearTimeout(timer); return null; });
+  }
+  return attempt(url).then(function(t){
+    if(t) return t;
+    return attempt('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+  });
+}
+function fetchQuote(symbol){
+  var url='https://query1.finance.yahoo.com/v8/finance/chart/'+
+    encodeURIComponent(symbol)+'?interval=1d&range=1d';
+  return fetchText(url).then(function(text){
+    if(!text) return null;
+    try{
+      var q=L.parseYahooQuote(JSON.parse(text));
+      if(q) q.fetchedAt=Date.now();
+      return q;
+    }catch(e){ return null; }
+  });
+}
+function refreshStockPrices(manual){
+  normalizeState();
+  if(stocksFetching || !state.stocks.length) return Promise.resolve();
+  stocksFetching=true;
+  if(manual) toast('מעדכן מחירים…');
+  var symbols=[];
+  state.stocks.forEach(function(s){
+    var sym=L.normalizeSymbol(s.symbol);
+    if(symbols.indexOf(sym)<0) symbols.push(sym);
+  });
+  var needFx=state.stocks.some(function(s){return s.buyCurrency==='USD';}) ||
+    symbols.some(function(sym){
+      var q=state.stockPrices[sym];
+      return !q || q.currency==='USD';
+    });
+  var jobs=symbols.map(function(sym){
+    return fetchQuote(sym).then(function(q){
+      if(q){ state.stockPrices[sym]=q; return true; }
+      return false;
+    });
+  });
+  if(needFx){
+    jobs.push(fetchQuote('USDILS=X').then(function(q){
+      if(q && q.price>0){ state.fxUsdIls={rate:q.price, at:Date.now()}; return true; }
+      return false;
+    }));
+  }
+  return Promise.all(jobs).then(function(results){
+    stocksFetching=false;
+    stocksLastFetch=Date.now();
+    stocksFetchFailed=results.indexOf(true)<0;
+    saveState();
+    if(view==='stocks'){
+      var y=window.scrollY;
+      renderStocks();
+      window.scrollTo(0,y);
+    }
+    if(manual) toast(stocksFetchFailed ? 'לא הצלחנו לעדכן מחירים' : 'המחירים עודכנו');
+  });
+}
+
+function renderStocks(){
+  normalizeState();
+  var main=$('main');
+  var note='<div class="hint" style="margin-top:12px">המחירים ממקור חיצוני (Yahoo Finance) בעיכוב של כ־15 דקות. '+
+    'נשלחים רק סימולי המניות — לא הכמויות ולא שווי האחזקות. '+
+    'עלות קנייה בדולרים מומרת לפי שער הדולר הנוכחי.</div>';
+  if(!state.stocks.length){
+    main.innerHTML=
+      '<div class="card empty"><div class="upicon">'+TREND_ICON+'</div>'+
+      '<div class="big">המניות שלי</div>'+
+      '<div>הוסיפו מניה עם הכמות שקניתם ומחיר הקנייה,<br>ותראו כמה היא שווה עכשיו.</div>'+
+      '<div class="stack" style="margin-top:18px">'+
+      '<button class="primary" onclick="openStockForm()">'+ICONS.plus+'הוספת מניה</button></div></div>'+note;
+    return;
+  }
+  var fx=state.fxUsdIls?state.fxUsdIls.rate:null;
+  var pf=L.portfolioCalc(state.stocks, state.stockPrices, fx);
+  var lastUpdate=0;
+  Object.keys(state.stockPrices).forEach(function(k){
+    var q=state.stockPrices[k];
+    if(q && q.fetchedAt) lastUpdate=Math.max(lastUpdate,q.fetchedAt);
+  });
+
+  var html='<div class="card"><div class="totallabel">סך שווי המניות</div>'+
+    '<div class="total">'+money(pf.totalValue)+'</div>';
+  if(pf.profit!==null){
+    html+='<div class="conclusion">רווח כולל מול עלות הקנייה: <b class="'+cls(pf.profit)+'">'+
+      signedMoney(pf.profit)+' ('+pct(pf.profitPct)+')</b></div>';
+  }
+  if(pf.dayChange!==null){
+    html+='<div class="conclusion">שינוי היום: <b class="'+cls(pf.dayChange)+'">'+
+      arrow(pf.dayChange)+' '+signedMoney(pf.dayChange)+' ('+pct(pf.dayChangePct)+')</b></div>';
+  }
+  if(pf.missingCount>0){
+    html+='<div class="notice">אין מחיר זמין ל־'+pf.missingCount+
+      (pf.missingCount===1?' מניה':' מניות')+' — היא לא נספרת בסך. אפשר להזין מחיר ידני בעריכת המניה.</div>';
+  }
+  html+='<div class="rowline" style="margin-top:6px">'+
+    '<div style="color:var(--muted);font-size:13.5px">'+
+    (stocksFetching?'מעדכן מחירים…':
+      lastUpdate?('עודכן '+timeLabel(lastUpdate)+(stocksFetchFailed?' · העדכון האחרון נכשל, מוצג מחיר אחרון שמור':'')):
+      'עוד לא נטענו מחירים')+
+    (fx?'<br>שער דולר: <span class="num">₪'+(Math.round(fx*1000)/1000)+'</span>':'')+
+    '</div>'+
+    '<button class="smallbtn" onclick="refreshStockPrices(true)">'+REFRESH_ICON+'רענון</button></div></div>';
+
+  var donutRows=pf.rows.filter(function(r){return r.valueIls>0;}).map(function(r){
+    return {amount:r.valueIls, color:stockColor(r.holding.symbol)};
+  });
+  html+='<div class="card"><div class="rowline"><h2>חלוקת תיק המניות</h2>'+
+    '<button class="smallbtn" onclick="openStockForm()">'+ICONS.plus+'מניה</button></div>'+
+    '<div class="donutwrap">'+donutSvg(donutRows,pf.totalValue)+
+    '<div class="donutcenter"><div class="big">'+money(pf.totalValue)+'</div>'+
+    '<div class="small">מניות</div></div></div>';
+
+  pf.rows.forEach(function(r){
+    var s=r.holding;
+    var title=s.name?esc(s.name):esc(s.symbol);
+    html+='<div class="place"><div class="rowline">'+
+      '<div><span class="dot" style="background:'+stockColor(s.symbol)+'"></span>'+
+      '<span class="name">'+title+'</span> <span style="color:var(--muted);font-size:13.5px" class="num">'+esc(s.symbol)+'</span>'+
+      '<div class="meta"><span class="num">'+(Number(s.quantity)).toLocaleString('he-IL')+'</span> יחידות'+
+      ' · מחיר '+nativePriceHtml(r.quote)+
+      (r.quote&&r.quote.manual?' (ידני)':'')+
+      (r.dayChangePct!==null&&r.dayChangePct!==undefined
+        ? ' · היום <span class="'+cls(r.dayChangePct)+'">'+pct(r.dayChangePct)+'</span>' : '')+
+      '<br>קניתי ב־'+(s.buyCurrency==='USD'?'$':'₪')+fmtPrice(s.buyPrice)+
+      (r.profitIls!==null
+        ? ' · רווח <span class="'+cls(r.profitIls)+'">'+signedMoney(r.profitIls)+' ('+pct(r.profitPct)+')</span>'
+        : '')+
+      (r.quote&&!r.quote.manual&&r.quote.fetchedAt&&stocksFetchFailed
+        ? '<br>מחיר אחרון מ־'+timeLabel(r.quote.fetchedAt) : '')+
+      '</div></div>'+
+      '<div class="amount">'+(r.valueIls!==null?money(r.valueIls)+
+        '<div class="meta">'+(pf.totalValue>0?Math.round(r.valueIls/pf.totalValue*1000)/10:0)+'%</div>':'—')+
+      '</div></div>'+
+      '<div class="iconbtns"><button class="editbtn" onclick="openStockForm('+s.id+')">'+ICONS.pencil+'עריכה</button>'+
+      '<button class="delbtn" onclick="confirmDeleteStock('+s.id+')">'+ICONS.trash+'מחיקה</button></div></div>';
+  });
+  html+='</div>'+note;
+  main.innerHTML=html;
+}
+
+function openStockForm(stockId){
+  normalizeState();
+  var s=stockId?state.stocks.filter(function(x){return x.id===stockId;})[0]:null;
+  openModal('<h2>'+(s?'עריכת מניה':'הוספת מניה')+'</h2>'+
+    '<label class="f">סימול מניה</label>'+
+    '<input id="stkSymbol" dir="ltr" style="text-align:left" value="'+esc(s?s.symbol:'')+'" placeholder="NVDA">'+
+    '<div class="formhint">אמריקאיות: NVDA, TSLA, AAPL. קרנות S&amp;P 500: SPY או VOO. '+
+    'ישראליות עם סיומת .TA, למשל TEVA.TA (טבע) או POLI.TA (פועלים).</div>'+
+    '<label class="f">שם לתצוגה — לא חובה</label>'+
+    '<input id="stkName" value="'+esc(s?s.name||'':'')+'" placeholder="למשל: אנבידיה">'+
+    '<div class="grid2"><div><label class="f">כמות יחידות</label>'+
+    '<input id="stkQty" type="number" inputmode="decimal" min="0" step="any" value="'+(s?s.quantity:'')+'" placeholder="למשל 30"></div>'+
+    '<div><label class="f">מחיר קנייה ליחידה</label>'+
+    '<input id="stkBuyPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s?s.buyPrice:'')+'" placeholder="למשל 120"></div></div>'+
+    '<div class="grid2"><div><label class="f">מטבע קנייה</label><select id="stkBuyCurrency">'+
+    '<option value="USD"'+(s&&s.buyCurrency==='USD'?' selected':'')+'>דולר $</option>'+
+    '<option value="ILS"'+(s&&s.buyCurrency==='ILS'?' selected':'')+'>שקל ₪</option></select></div>'+
+    '<div><label class="f">תאריך קנייה — לא חובה</label>'+
+    '<input id="stkBuyDate" type="date" value="'+esc(s?s.buyDate||'':'')+'"></div></div>'+
+    '<div class="grid2"><div><label class="f">מחיר ידני — לא חובה</label>'+
+    '<input id="stkManualPrice" type="number" inputmode="decimal" min="0" step="any" value="'+(s&&s.manualPrice!=null?s.manualPrice:'')+'" placeholder="רק אם אין מחיר אוטומטי"></div>'+
+    '<div><label class="f">מטבע מחיר ידני</label><select id="stkManualCurrency">'+
+    '<option value="ILS"'+(s&&s.manualCurrency==='ILS'?' selected':'')+'>שקל ₪</option>'+
+    '<option value="USD"'+(s&&s.manualCurrency==='USD'?' selected':'')+'>דולר $</option></select></div></div>'+
+    '<div class="formhint">מחיר ידני גובר על המחיר האוטומטי. למניה ישראלית הזינו מחיר בשקלים (לא באגורות). מחקו את השדה כדי לחזור למחיר אוטומטי.</div>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="primary" onclick="saveStock('+(s?s.id:'null')+')">שמירה</button></div>');
+}
+function saveStock(stockId){
+  var symbol=L.normalizeSymbol($('stkSymbol').value);
+  var qty=Number($('stkQty').value);
+  var buyPrice=Number($('stkBuyPrice').value);
+  var manualRaw=$('stkManualPrice').value.trim();
+  var manualPrice=manualRaw===''?null:Number(manualRaw);
+  if(!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)){ toast('סימול מניה לא תקין'); return; }
+  if(!(qty>0)){ toast('צריך כמות יחידות גדולה מאפס'); return; }
+  if(isNaN(buyPrice)||buyPrice<0||$('stkBuyPrice').value.trim()===''){ toast('צריך מחיר קנייה'); return; }
+  if(manualPrice!==null&&(!(manualPrice>0))){ toast('מחיר ידני לא תקין'); return; }
+  var rec={
+    id:stockId||state.stocks.reduce(function(m,x){return Math.max(m,x.id);},0)+1,
+    symbol:symbol, name:$('stkName').value.trim(), quantity:qty,
+    buyPrice:buyPrice, buyCurrency:$('stkBuyCurrency').value,
+    buyDate:$('stkBuyDate').value||'',
+    manualPrice:manualPrice,
+    manualCurrency:manualPrice!==null?$('stkManualCurrency').value:null
+  };
+  if(stockId) state.stocks=state.stocks.map(function(x){return x.id===stockId?rec:x;});
+  else state.stocks.push(rec);
+  saveState().then(function(){
+    closeModal(); toast('המניה נשמרה');
+    view='stocks'; render();
+    refreshStockPrices(false);
+  });
+}
+function confirmDeleteStock(stockId){
+  var s=state.stocks.filter(function(x){return x.id===stockId;})[0];
+  openModal('<h2>מחיקת מניה</h2><p>למחוק את <b>'+esc(s.name||s.symbol)+'</b> מהרשימה? אי אפשר לבטל.</p>'+
+    '<div class="btnrow"><button class="ghost" onclick="closeModal()">ביטול</button>'+
+    '<button class="danger" style="flex:2" onclick="deleteStock('+stockId+')">מחיקה</button></div>');
+}
+function deleteStock(stockId){
+  state.stocks=state.stocks.filter(function(x){return x.id!==stockId;});
+  saveState().then(function(){ closeModal(); toast('המניה נמחקה'); render(); });
+}
+function syncStocksTimer(){
+  if(view==='stocks'){
+    if(!stocksTimer){
+      stocksTimer=setInterval(function(){
+        if(view==='stocks') refreshStockPrices(false);
+      }, 60000);
+    }
+    if(state.stocks.length && Date.now()-stocksLastFetch>60000) refreshStockPrices(false);
+  } else if(stocksTimer){
+    clearInterval(stocksTimer); stocksTimer=null;
+  }
+}
+
 /* ---------- render & init ---------- */
 function render(){
-  var titles={overview:'התיק שלי לפי רבעון',compare:'השוואה',history:'היסטוריה',backup:'גיבוי וייצוא'};
+  var titles={overview:'התיק שלי לפי רבעון',compare:'השוואה',stocks:'המניות שלי',history:'היסטוריה',backup:'גיבוי וייצוא'};
   $('appTitle').textContent = titles[view] || titles.overview;
-  $('periodBar').style.display = state.reports.length ? 'flex' : 'none';
+  normalizeState();
+  $('periodBar').style.display = (state.reports.length && view!=='stocks') ? 'flex' : 'none';
   renderPeriodBar();
   document.querySelectorAll('#bottomNav button[data-view]').forEach(function(b){
     b.classList.toggle('active', b.getAttribute('data-view')===view);
@@ -673,7 +959,9 @@ function render(){
   if(view==='overview') renderOverview();
   else if(view==='compare') renderCompare();
   else if(view==='history') renderHistory();
+  else if(view==='stocks') renderStocks();
   else if(view==='backup') renderBackup();
+  syncStocksTimer();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('#bottomNav button').forEach(function(b){

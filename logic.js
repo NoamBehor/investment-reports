@@ -205,11 +205,104 @@
     });
   }
 
+  /* ---------- stocks ---------- */
+  // Holding: {id, symbol, name, quantity, buyPrice, buyCurrency:'USD'|'ILS',
+  //           buyDate, manualPrice, manualCurrency}
+  // Quote:   {price, currency, changePct, marketTime, fetchedAt, name}
+  // Israeli stocks trade in agorot: currency 'ILA', price/100 = shekels.
+  function normalizeSymbol(s) {
+    return String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  }
+
+  function parseYahooQuote(json) {
+    try {
+      var result = json && json.chart && json.chart.result && json.chart.result[0];
+      var meta = result && result.meta;
+      if (!meta || !(Number(meta.regularMarketPrice) > 0)) return null;
+      return {
+        symbol: normalizeSymbol(meta.symbol),
+        price: Number(meta.regularMarketPrice),
+        currency: meta.currency || 'USD',
+        changePct: meta.regularMarketChangePercent != null
+          ? Number(meta.regularMarketChangePercent) : null,
+        marketTime: meta.regularMarketTime ? meta.regularMarketTime * 1000 : null,
+        name: meta.shortName || meta.longName || ''
+      };
+    } catch (e) { return null; }
+  }
+
+  // Convert a price in its native currency to shekels. fx = USD/ILS rate.
+  function priceToIls(price, currency, fx) {
+    var p = Number(price);
+    if (!(p >= 0)) return null;
+    if (currency === 'ILA') return p / 100;
+    if (currency === 'ILS') return p;
+    if (currency === 'USD') return fx > 0 ? p * fx : null;
+    return null;
+  }
+
+  // Effective quote for a holding: manual price (if set) wins over fetched.
+  function effectiveQuote(holding, prices) {
+    if (holding.manualPrice != null && Number(holding.manualPrice) > 0) {
+      return {
+        price: Number(holding.manualPrice),
+        currency: holding.manualCurrency || holding.buyCurrency || 'ILS',
+        changePct: null, marketTime: null, fetchedAt: null, manual: true
+      };
+    }
+    var q = (prices || {})[normalizeSymbol(holding.symbol)];
+    return q || null;
+  }
+
+  function holdingCalc(holding, prices, fx) {
+    var qty = Number(holding.quantity) || 0;
+    var quote = effectiveQuote(holding, prices);
+    var priceIls = quote ? priceToIls(quote.price, quote.currency, fx) : null;
+    var valueIls = priceIls != null ? qty * priceIls : null;
+    var buyPriceIls = priceToIls(holding.buyPrice, holding.buyCurrency || 'ILS', fx);
+    var costIls = buyPriceIls != null ? qty * buyPriceIls : null;
+    var profitIls = (valueIls != null && costIls != null) ? valueIls - costIls : null;
+    var dayChangeIls = null;
+    if (valueIls != null && quote && quote.changePct != null && quote.changePct > -100) {
+      dayChangeIls = valueIls - valueIls / (1 + quote.changePct / 100);
+    }
+    return {
+      holding: holding, quote: quote, priceIls: priceIls,
+      valueIls: valueIls, costIls: costIls, profitIls: profitIls,
+      profitPct: (profitIls != null && costIls > 0) ? (profitIls / costIls) * 100 : null,
+      dayChangeIls: dayChangeIls,
+      dayChangePct: quote ? quote.changePct : null
+    };
+  }
+
+  function portfolioCalc(holdings, prices, fx) {
+    var rows = (holdings || []).map(function (h) { return holdingCalc(h, prices, fx); });
+    rows.sort(function (a, b) { return (b.valueIls || 0) - (a.valueIls || 0); });
+    var totalValue = 0, totalCost = 0, totalDay = 0, priced = 0, dayPriced = 0;
+    rows.forEach(function (r) {
+      if (r.valueIls != null) { totalValue += r.valueIls; priced++; }
+      if (r.costIls != null && r.valueIls != null) totalCost += r.costIls;
+      if (r.dayChangeIls != null) { totalDay += r.dayChangeIls; dayPriced++; }
+    });
+    var profit = priced ? totalValue - totalCost : null;
+    return {
+      rows: rows, totalValue: totalValue, totalCost: totalCost,
+      profit: profit,
+      profitPct: (profit != null && totalCost > 0) ? (profit / totalCost) * 100 : null,
+      dayChange: dayPriced ? totalDay : null,
+      dayChangePct: (dayPriced && totalValue - totalDay > 0)
+        ? (totalDay / (totalValue - totalDay)) * 100 : null,
+      pricedCount: priced, missingCount: rows.length - priced
+    };
+  }
+
   function serializeBackup(state) {
     return JSON.stringify({
-      app: 'investment-reports', version: 1,
+      app: 'investment-reports', version: 2,
       exportedAt: new Date().toISOString(),
-      places: state.places || [], reports: state.reports || []
+      places: state.places || [], reports: state.reports || [],
+      stocks: state.stocks || [], stockPrices: state.stockPrices || {},
+      fxUsdIls: state.fxUsdIls || null
     }, null, 2);
   }
 
@@ -256,7 +349,46 @@
       };
       if (idx >= 0) reports[idx] = rec; else reports.push(rec);
     });
-    return { places: places, reports: reports };
+    // Stocks: optional in backup (old backups have none — keep current ones).
+    var stocks = (state.stocks || []).slice();
+    var stockPrices = {};
+    Object.keys(state.stockPrices || {}).forEach(function (k) { stockPrices[k] = state.stockPrices[k]; });
+    var fxUsdIls = state.fxUsdIls || null;
+    if (Array.isArray(backup.stocks)) {
+      var nextStockId = stocks.reduce(function (m, s) { return Math.max(m, s.id || 0); }, 0) + 1;
+      backup.stocks.forEach(function (bs) {
+        var symbol = normalizeSymbol(bs.symbol);
+        if (!symbol || !(Number(bs.quantity) > 0)) return;
+        var rec = {
+          id: nextStockId, symbol: symbol, name: bs.name || '',
+          quantity: Number(bs.quantity),
+          buyPrice: Number(bs.buyPrice) || 0,
+          buyCurrency: bs.buyCurrency === 'USD' ? 'USD' : 'ILS',
+          buyDate: bs.buyDate || '',
+          manualPrice: bs.manualPrice != null ? Number(bs.manualPrice) : null,
+          manualCurrency: bs.manualCurrency || null
+        };
+        var idx = -1;
+        stocks.forEach(function (s, i) {
+          if (normalizeSymbol(s.symbol) === symbol &&
+              Number(s.quantity) === rec.quantity &&
+              Number(s.buyPrice) === rec.buyPrice &&
+              (s.buyDate || '') === rec.buyDate) idx = i;
+        });
+        if (idx >= 0) { rec.id = stocks[idx].id; stocks[idx] = rec; }
+        else { stocks.push(rec); nextStockId++; }
+      });
+      if (backup.stockPrices && typeof backup.stockPrices === 'object') {
+        Object.keys(backup.stockPrices).forEach(function (k) {
+          if (!stockPrices[k]) stockPrices[k] = backup.stockPrices[k];
+        });
+      }
+      if (!fxUsdIls && backup.fxUsdIls) fxUsdIls = backup.fxUsdIls;
+    }
+    return {
+      places: places, reports: reports, stocks: stocks,
+      stockPrices: stockPrices, fxUsdIls: fxUsdIls
+    };
   }
 
   function xmlEscape(s) {
@@ -314,6 +446,21 @@
       placeRows.push(row([cell(p.name), cell(p.initialInvested != null ? Number(p.initialInvested) : '', p.initialInvested != null ? 'Number' : 'String')]));
     });
 
+    var fx = state.fxUsdIls && state.fxUsdIls.rate ? Number(state.fxUsdIls.rate) : null;
+    var stockRows = [row(['סימול', 'שם', 'כמות', 'מחיר קנייה', 'מטבע קנייה', 'תאריך קנייה', 'מחיר נוכחי (₪)', 'שווי (₪)', 'עלות (₪)', 'רווח (₪)', 'רווח (%)'].map(function (h) { return cell(h); }))];
+    (state.stocks || []).forEach(function (s) {
+      var c = holdingCalc(s, state.stockPrices || {}, fx);
+      function numOrBlank(v, round) {
+        return v != null ? cell(round ? Math.round(v) : Math.round(v * 100) / 100, 'Number') : cell('');
+      }
+      stockRows.push(row([
+        cell(s.symbol), cell(s.name || ''), cell(Number(s.quantity) || 0, 'Number'),
+        cell(Number(s.buyPrice) || 0, 'Number'), cell(s.buyCurrency === 'USD' ? "$" : '₪'),
+        cell(s.buyDate || ''), numOrBlank(c.priceIls), numOrBlank(c.valueIls, true),
+        numOrBlank(c.costIls, true), numOrBlank(c.profitIls, true), numOrBlank(c.profitPct)
+      ]));
+    });
+
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<?mso-application progid="Excel.Sheet"?>\n' +
       '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
@@ -322,6 +469,7 @@
       sheet('סיכום לפי רבעון', quarterRows) +
       sheet('סיכום שנתי', annualRows) +
       sheet('בתי השקעה', placeRows) +
+      sheet('מניות', stockRows) +
       '</Workbook>';
   }
 
@@ -336,7 +484,10 @@
     investedForPlace: investedForPlace, overallProfit: overallProfit,
     annualSummaries: annualSummaries, chartSeries: chartSeries,
     serializeBackup: serializeBackup, mergeBackup: mergeBackup,
-    buildExcelXml: buildExcelXml
+    buildExcelXml: buildExcelXml,
+    normalizeSymbol: normalizeSymbol, parseYahooQuote: parseYahooQuote,
+    priceToIls: priceToIls, effectiveQuote: effectiveQuote,
+    holdingCalc: holdingCalc, portfolioCalc: portfolioCalc
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
