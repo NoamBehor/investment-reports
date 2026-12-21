@@ -49,6 +49,25 @@
   .rowline{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .total{font-size:34px;font-weight:800;text-align:center;margin:4px 0 2px;color:var(--navy)}
   .totallabel{text-align:center;color:var(--muted);font-size:14px}
+
+  .periodcontrols{margin:2px 0 12px}
+  .periodrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .periodrow .plabel{color:var(--muted);font-weight:600;font-size:15px;flex:0 0 auto}
+  .periodrow select{flex:1 1 auto;width:auto;min-width:0;font-size:16px;font-weight:700;color:var(--navy);
+    padding:12px 34px 12px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b3b4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 14px center}
+  .periodrow .stepbtn{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--navy);
+    border-radius:999px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .periodrow .stepbtn:disabled{color:#b7c2ca;background:var(--chip);cursor:default}
+  .reportcount{text-align:left;color:var(--muted);font-size:14.5px;margin-top:2px}
+  .totalcard{background:var(--navy);border-color:var(--navy);color:#fff;text-align:center;padding:22px 16px}
+  .totalcard .totallabel{color:#cfe0e8;font-size:15.5px}
+  .totalcard .total{color:#fff;font-size:44px;margin-top:6px}
+  .investedcard .investedline{font-size:17px;line-height:1.65}
+  .investedcard .investedline b{color:var(--navy)}
+  .investedcard .profitline{font-size:19px;font-weight:800;margin-top:2px}
   .conclusion{font-size:15.5px;padding:10px 12px;background:var(--chip);
     border-radius:12px;margin-bottom:8px}
   .conclusion b{font-size:16px}
@@ -253,7 +272,6 @@
   <button data-action="addReport" class="action"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span>הוספת דוח</span></button>
   <button data-view="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>מניות</span></button>
   <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>היסטוריה</span></button>
-  <button data-view="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>גיבוי וייצוא</span></button>
 </nav>
 
 <div class="modalback" id="modalBack"><div class="modal" id="modalBox"></div></div>
@@ -268,6 +286,7 @@ var ICONS = {"upload": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"curren
 var state = { places: [], reports: [], stocks: [], stockPrices: {}, fxUsdIls: null };
 var view = 'overview';
 var selPeriod = null; // {year, quarter}
+var overviewYearFilter = 'all'; // 'all' | year (overview period controls, like the approved structure)
 var compareMode = 'prev'; // prev | yoy
 var chartMode = 'total'; // total | nonew
 var historyPlaceFilter = 'all';
@@ -364,6 +383,70 @@ function donutSvg(rows, total){
 }
 
 
+
+/* Overview period controls, arranged like the approved structure:
+   year filter (all years by default) + quarter picker with prev/next. */
+function overviewPeriods(){
+  var seen={}, out=[];
+  state.reports.forEach(function(r){
+    var k=L.periodKey(r.year,r.quarter);
+    if(!seen[k]){ seen[k]=1; out.push({year:r.year,quarter:r.quarter}); }
+  });
+  out.sort(function(a,b){return L.periodKey(b.year,b.quarter)-L.periodKey(a.year,a.quarter);});
+  return out;
+}
+function periodControlsHtml(){
+  var years=L.yearsFromReports(state.reports).slice().sort(function(a,b){return b-a;});
+  var periods=overviewPeriods().filter(function(p){
+    return overviewYearFilter==='all' || p.year===overviewYearFilter;
+  });
+  var latest=L.latestPeriod(state.reports);
+  var isLatest=latest && L.periodKey(selPeriod.year,selPeriod.quarter)===L.periodKey(latest.year,latest.quarter);
+  var count=state.reports.filter(function(r){
+    return r.year===selPeriod.year && r.quarter===selPeriod.quarter;
+  }).length;
+  var yearOpts='<option value="all"'+(overviewYearFilter==='all'?' selected':'')+'>כל השנים</option>'+
+    years.map(function(y){
+      return '<option value="'+y+'"'+(overviewYearFilter===y?' selected':'')+'>'+y+'</option>';
+    }).join('');
+  var quarterOpts=periods.map(function(p){
+    var sel=p.year===selPeriod.year && p.quarter===selPeriod.quarter;
+    return '<option value="'+p.year+'-'+p.quarter+'"'+(sel?' selected':'')+'>רבעון '+p.quarter+' · '+p.year+'</option>';
+  }).join('');
+  return '<div class="periodcontrols">'+
+    '<div class="periodrow"><span class="plabel">שנה</span>'+
+    '<select id="overviewYearSelect" aria-label="שנה" onchange="setOverviewYear(this.value)">'+yearOpts+'</select>'+
+    '<span class="plabel">רבעון</span></div>'+
+    '<div class="periodrow">'+
+    '<select id="overviewQuarterSelect" aria-label="רבעון" onchange="setOverviewQuarter(this.value)">'+quarterOpts+'</select>'+
+    '<button class="stepbtn" onclick="stepOverviewPeriod(-1)">קודם</button>'+
+    '<button class="stepbtn" onclick="stepOverviewPeriod(1)"'+(isLatest?' disabled':'')+'>הבא</button></div>'+
+    '<div class="reportcount">'+count+' דוחות</div></div>';
+}
+function setOverviewYear(v){
+  overviewYearFilter = v==='all' ? 'all' : Number(v);
+  if(overviewYearFilter!=='all'){
+    var inYear=overviewPeriods().filter(function(p){return p.year===overviewYearFilter;});
+    if(inYear.length && selPeriod.year!==overviewYearFilter) selPeriod=inYear[0];
+  }
+  render();
+}
+function setOverviewQuarter(v){
+  var parts=String(v).split('-');
+  selPeriod={year:Number(parts[0]),quarter:Number(parts[1])};
+  render();
+}
+function stepOverviewPeriod(dir){
+  var periods=overviewPeriods().slice().sort(function(a,b){
+    return L.periodKey(a.year,a.quarter)-L.periodKey(b.year,b.quarter);
+  });
+  var idx=periods.findIndex(function(p){
+    return p.year===selPeriod.year && p.quarter===selPeriod.quarter;
+  });
+  var next=periods[idx+dir];
+  if(next){ selPeriod=next; render(); }
+}
+
 function backupSectionHtml(){
   return '<div class="card"><h2>גיבוי וייצוא</h2><div class="stack">'+
     '<button class="ghost" onclick="exportExcel()">'+ICONS.sheet+'ייצוא לאקסל</button>'+
@@ -404,9 +487,24 @@ function renderOverview(){
     return map[p.id] && L.investedForPlace(p, state.reports, selPeriod)===null;
   });
 
-  var html = '';
-  html += '<div class="card"><div class="totallabel">סך התיק · '+L.periodLabel(selPeriod.year,selPeriod.quarter)+'</div>'+
-    '<div class="total">'+money(total)+'</div>'+
+  var latestPeriod = L.latestPeriod(state.reports);
+  var isLatestPeriod = latestPeriod && L.periodKey(selPeriod.year,selPeriod.quarter)===L.periodKey(latestPeriod.year,latestPeriod.quarter);
+  var investedSum=0, investedValue=0, investedKnown=0;
+  rows.forEach(function(row){
+    var inv=L.investedForPlace(row.place, state.reports, selPeriod);
+    if(inv!==null){ investedSum+=inv; investedValue+=row.amount; investedKnown++; }
+  });
+  var html = periodControlsHtml();
+  html += '<div class="card totalcard"><div class="totallabel">סך התיק נכון לרבעון '+selPeriod.quarter+' · '+selPeriod.year+(isLatestPeriod?' (הדוח האחרון)':'')+'</div>'+
+    '<div class="total"><span class="num">'+fmt(total)+'₪</span></div></div>';
+  if(investedKnown){
+    var totalProfit=investedValue-investedSum;
+    var totalProfitPct=investedSum>0?(totalProfit/investedSum)*100:null;
+    html += '<div class="card investedcard"><h2>כמה השקעתם וכמה יש היום</h2>'+
+      '<div class="investedline">השקעתם בסך הכול <b>'+money(investedSum)+'</b>, והשווי היום <b>'+money(investedValue)+'</b> — רווח כולל</div>'+
+      '<div class="profitline '+cls(totalProfit)+'">'+signedMoney(totalProfit)+' ('+pct(totalProfitPct)+')</div></div>';
+  }
+  html += '<div class="card">'+
     conclusionLine(cmpPrev,'מול רבעון קודם')+
     conclusionLine(cmpYoy,'מול אותו רבעון שנה שעברה')+'</div>';
 
@@ -552,7 +650,6 @@ function renderHistory(){
 }
 
 /* ---------- backup / export ---------- */
-function renderBackup(){ $('main').innerHTML = backupSectionHtml(); }
 function shareOrDownloadFile(name, mime, blob){
   var file=null;
   try{ file=new File([blob], name, {type:mime}); }catch(e){}
@@ -1769,10 +1866,10 @@ function syncStocksTimer(){
 
 /* ---------- render & init ---------- */
 function render(){
-  var titles={overview:'התיק שלי לפי רבעון',compare:'השוואה',stocks:'המניות שלי',history:'היסטוריה',backup:'גיבוי וייצוא'};
+  var titles={overview:'התיק שלי לפי רבעון',compare:'השוואה',stocks:'המניות שלי',history:'היסטוריה'};
   $('appTitle').textContent = titles[view] || titles.overview;
   normalizeState();
-  $('periodBar').style.display = (state.reports.length && view!=='stocks') ? 'flex' : 'none';
+  $('periodBar').style.display = (state.reports.length && (view==='compare' || view==='history')) ? 'flex' : 'none';
   renderPeriodBar();
   document.querySelectorAll('#bottomNav button[data-view]').forEach(function(b){
     b.classList.toggle('active', b.getAttribute('data-view')===view);
@@ -1781,7 +1878,6 @@ function render(){
   else if(view==='compare') renderCompare();
   else if(view==='history') renderHistory();
   else if(view==='stocks') renderStocks();
-  else if(view==='backup') renderBackup();
   syncStocksTimer();
   window.scrollTo(0,0);
 }
